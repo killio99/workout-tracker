@@ -31,10 +31,12 @@ export default function Workouts({ navigation, workouts, onAddWorkout, onDeleteW
         data={workouts}
         keyExtractor={(item) => item.workout_id}
         contentContainerStyle={styles.listContent}
-        renderItem={({ item }) => (
-          <View style={styles.itemRow}>
+        renderItem={({ item }) => {
+          const count = item.exercises.length;
+          const preview = item.exercises.slice(0, 3).map((e) => e.name).join(', ');
+          return (
             <Pressable
-              style={styles.itemTitleButton}
+              style={styles.itemRow}
               onPress={() =>
                 navigation.navigate('WorkoutDetails', {
                   workoutId: item.workout_id,
@@ -42,16 +44,17 @@ export default function Workouts({ navigation, workouts, onAddWorkout, onDeleteW
                 })
               }
             >
-              <Text style={styles.itemText}>{item.name}</Text>
+              <View style={styles.itemTextBlock}>
+                <Text style={styles.itemName} numberOfLines={1}>{item.name}</Text>
+                <Text style={styles.itemMeta} numberOfLines={1}>
+                  {count} {count === 1 ? 'exercise' : 'exercises'}{preview ? `: ${preview}` : ''}
+                </Text>
+                <Text style></Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color="#9ca3af" />
             </Pressable>
-            <Pressable
-              style={styles.deleteButton}
-              onPress={() => onDeleteWorkout(item.workout_id)}
-            >
-              <Text style={styles.deleteButtonText}>X</Text>
-            </Pressable>
-          </View>
-        )}
+          );
+        }}
       />
       ) : (
         <Text style={styles.emptyText}>No workouts yet.</Text>
@@ -61,7 +64,7 @@ export default function Workouts({ navigation, workouts, onAddWorkout, onDeleteW
       <Pressable style={styles.addButton} onPress={async () => {
         const w = await onAddWorkout('New workout');
         console.log(w);
-        if (w) navigation.navigate('WorkoutDetails', { workoutId: w.workout_id, title: w.name });
+        if (w) navigation.navigate('WorkoutDetails', { workoutId: w.workout_id, title: w.name, isNew: true });
       }}>
         <Ionicons name="add" size={28} color="#fff"/>
       </Pressable>
@@ -109,38 +112,29 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   listContent: {
-    paddingBottom: 24,
+    paddingBottom: 96, // room for the floating + button
   },
   itemRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#ffffff',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    marginBottom: 8,
+    gap: 12,
+    minHeight: 64,
+    paddingVertical: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#e5e7eb',
   },
-  itemText: {
-    fontSize: 16,
+  itemTextBlock: {
+    flex: 1,
+    gap: 2,
+  },
+  itemName: {
+    fontSize: 17,
+    fontWeight: '600',
     color: '#111827',
   },
-  itemTitleButton: {
-    flex: 1,
-    marginRight: 8,
-  },
-  deleteButton: {
-    marginLeft: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
-    backgroundColor: '#dc2626',
-  },
-  deleteButtonText: {
-    color: '#ffffff',
-    fontWeight: '600',
+  itemMeta: {
+    fontSize: 15,
+    color: '#6b7280',
   },
   emptyText: {
     textAlign: 'center',

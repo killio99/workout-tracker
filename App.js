@@ -27,6 +27,7 @@ import {
   loadWorkouts,
   reorderWorkoutExercises,
   setSuperset,
+  renameWorkout,
 } from './src/data/workoutsApi';
 
 const Tab = createBottomTabNavigator();
@@ -50,6 +51,7 @@ function WorkoutStackNavigator({
   weightExercises,
   onAddWorkout,
   onDeleteWorkout,
+  onRenameWorkout,
   onAddExerciseToWorkout,
   onDeleteExercise,
   onReorderWorkoutExercises,
@@ -81,6 +83,7 @@ function WorkoutStackNavigator({
             {...props}
             workouts={workouts}
             availableExercises={weightExercises}
+            onRenameWorkout={onRenameWorkout}
             onAddExerciseToWorkout={onAddExerciseToWorkout}
             onDeleteExercise={onDeleteExercise}
             onReorderWorkoutExercises={onReorderWorkoutExercises}
@@ -284,6 +287,25 @@ export default function App() {
       });
     }
   };
+
+  const handleRenameWorkout = async (id, name) => {
+
+    try {
+      //in db
+      await renameWorkout(id, name);
+
+      //in app
+      setWorkouts(ws => ws.map(w =>
+          w.workout_id === id ?
+          { ...w, name }
+          : w))
+    } catch (error) {
+      setSupabaseTestStatus({
+        phase: 'error',
+        message: error instanceof Error ? error.message : 'Failed to rename workout in Supabase.',
+      });
+    }
+  }
 
   const handleAddExerciseToWorkout = async (workoutId, exerciseId) => {
     if (!exerciseId) {
@@ -608,6 +630,7 @@ export default function App() {
                 weightExercises={weightExercises}
                 onAddWorkout={handleAddWorkout}
                 onDeleteWorkout={handleDeleteWorkout}
+                onRenameWorkout={handleRenameWorkout}
                 onAddExerciseToWorkout={handleAddExerciseToWorkout}
                 onDeleteExercise={handleDeleteExercise}
                 onReorderWorkoutExercises={handleReorderWorkoutExercises}

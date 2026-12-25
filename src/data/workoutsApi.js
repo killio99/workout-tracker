@@ -155,3 +155,8 @@ export async function reorderWorkoutExercises(workoutId, reorderedExercises) {
     throw new Error(`Could not reorder workout exercises: ${error.message}`);
   }
 }
+
+export async function renameWorkout(workoutId, name) {
+  const { error } = await supabase.from('workouts').update({ name }).eq('workout_id', workoutId);
+  if (error) throw new Error(`Could not rename workout: ${error.message}`);
+}
