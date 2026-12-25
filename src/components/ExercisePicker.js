@@ -1,21 +1,26 @@
 import { useState } from 'react';
-import { FlatList, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, Text, TextInput, View, Modal } from 'react-native';
 import AnimatedPressable from './AnimatedPressable';
 import CategoryPills from './CategoryPills';
 import { matchesCategoryFilter, primaryCategoryName } from '../utils/categories';
+import { Ionicons } from '@expo/vector-icons';
 
 const Pressable = AnimatedPressable;
 
-// Collapsible card for picking an exercise: search, category filter, tap to select + Add.
+// Sheet for picking exercises: search, category filter, tap to multi-select, then Add.
 export default function ExercisePicker({
   availableExercises,
   categories,
-  onAddExercise,
+  onAddExercises,
+  workoutName,
+  onCreateExercise,
+  existingExerciseIds,
+  visible,
+  onClose
 }) {
-  const [selectedExerciseId, setSelectedExerciseId] = useState('');
+  const [selectedIds, setSelectedIds] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const [isCollapsed, setIsCollapsed] = useState(true);
 
   const categoryFilters = ['All', ...categories.map((c) => c.name)];
 
@@ -37,29 +42,50 @@ export default function ExercisePicker({
     return categoryPass && queryPass;
   });
 
-  const selectedExercise = availableExercises.find(
-    (exercise) => exercise.exercise_id === selectedExerciseId
-  );
+  const handleAdd = (asSuperset) => {
+    // one batch call so positions don't collide
+    onAddExercises(selectedIds, asSuperset);
+    setSelectedIds([]);
+    onClose();
+  };
 
-  const handleAdd = () => {
-    onAddExercise(selectedExerciseId);
-    setSelectedExerciseId('');
+  const toggleSelected = (id) => {
+    //if its already in the list, filter it out
+    if (selectedIds.includes(id)) {
+      setSelectedIds(selectedIds.filter((x) => x !== id));
+    } else {
+      //if its not in the list, add it
+      setSelectedIds([...selectedIds, id]);
+    }
+  };
+
+  // only offer "Create" when no exercise already has this exact name
+  const trimmedQuery = searchQuery.trim();
+  const canCreate =
+    trimmedQuery.length > 0 &&
+    !availableExercises.some((e) => e.name.toLowerCase() === trimmedQuery.toLowerCase());
+
+  const handleCreate = async () => {
+    const id = await onCreateExercise(searchQuery);
+    if (id) {
+      setSelectedIds([...selectedIds, id]); // new exercise comes pre-selected
+      setSearchQuery('');
+    }
   };
 
   return (
-    <View style={styles.selectorCard}>
-      <Pressable
-        style={styles.selectorHeader}
-        onPress={() => setIsCollapsed((current) => !current)}
-      >
-        <Text style={styles.selectorTitle}>Add Exercise To Workout</Text>
-        <Text style={styles.selectorToggleIcon}>
-          {isCollapsed ? '▼' : '▲'}
-        </Text>
-      </Pressable>
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+      <View style={styles.sheet}>
+        <View style={styles.selectorHeader}>
+          <Text style={styles.selectorTitle}>Add exercises</Text>
+          {/*hitslop makes hitboxes bigger*/}
+          <Pressable onPress={onClose} hitSlop={10}>
+            <Ionicons name="close" size={24} color="#111827" />
+          </Pressable>
+        </View>
 
-      {!isCollapsed ? (
-        <>
+        <View style={styles.searchBar}>
+          <Ionicons name="search" size={18} color="#6b7280" />
           <TextInput
             style={styles.searchInput}
             placeholder="Search exercises"
@@ -67,11 +93,13 @@ export default function ExercisePicker({
             onChangeText={setSearchQuery}
             returnKeyType="search"
           />
+        </View>
 
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.categoryFiltersRow}
+            style={{flexGrow: 0}}
           >
             {categoryFilters.map((categoryFilter) => {
               const isActive = selectedCategory === categoryFilter;
@@ -103,17 +131,31 @@ export default function ExercisePicker({
               keyExtractor={(item) => item.exercise_id}
               keyboardShouldPersistTaps="handled"
               renderItem={({ item }) => {
-                const isSelected = selectedExerciseId === item.exercise_id;
+                //two different styles for these items
+                const isInWorkout = existingExerciseIds.includes(item.exercise_id);
+                const isSelected = selectedIds.includes(item.exercise_id);
 
                 return (
                   <Pressable
                     style={[
                       styles.optionRow,
                       isSelected && styles.optionRowSelected,
+                      isInWorkout && styles.optionRowDisabled
                     ]}
-                    onPress={() => setSelectedExerciseId(item.exercise_id)}
+                    disabled={isInWorkout}
+                    onPress={() => toggleSelected(item.exercise_id)}
                   >
-                    <Text style={styles.optionName}>{item.name}</Text>
+                    <Ionicons
+                      name={isInWorkout || isSelected ? 'checkmark-circle' : 'add-circle-outline'}
+                      size={26}
+                      color={isInWorkout ? '#d1d5db' : isSelected ? '#2563eb' : '#9ca3af'}
+                    />
+                    <View style={styles.optionText}>
+                      <Text style={styles.optionName}>{item.name}</Text>
+                      {isInWorkout ? (
+                        <Text style={styles.optionSub}>Already in this workout</Text>
+                      ) : null}
+                    </View>
                     <CategoryPills categories={item.categories} />
                   </Pressable>
                 );
@@ -121,41 +163,48 @@ export default function ExercisePicker({
               ListEmptyComponent={
                 <Text style={styles.emptySelectorText}>No matching exercises.</Text>
               }
+
+              ListFooterComponent={
+                canCreate ? (
+                  <Pressable style={styles.createRow} onPress={handleCreate}>
+                    <Ionicons name="add" size={20} color="#2563eb" />
+                    <Text style={styles.createText}>Create "{trimmedQuery}" as a new exercise</Text>
+                  </Pressable>
+                ) : null
+              }
             />
           </View>
 
-          <Text style={styles.dragHintText}>
-            Tip: Long press an option and drag it into the workout list.
-          </Text>
-
-          <Text style={styles.selectedLabel}>
-            Selected: {selectedExercise ? selectedExercise.name : 'None'}
-          </Text>
-
+        {/* Buttons on the bottom, add as superset and normal add */}
+        <View style={styles.footer}>
           <Pressable
-            style={[styles.addButton, !selectedExerciseId && styles.addButtonDisabled]}
-            onPress={handleAdd}
-            disabled={!selectedExerciseId}
+            style={[styles.addButton, selectedIds.length === 0 && styles.addButtonDisabled]}
+            disabled={selectedIds.length === 0}
+            onPress={() => handleAdd(false)}
           >
-            <Text style={styles.addButtonText}>Add</Text>
+            <Text style={styles.addButtonText}>
+              {selectedIds.length === 0 ? 'Select exercises' : `Add ${selectedIds.length} to ${workoutName}`}
+            </Text>
           </Pressable>
-        </>
-      ) : null}
-    </View>
+          {selectedIds.length >= 2 ? (
+            <Pressable style={styles.supersetLink} onPress={() => handleAdd(true)}>
+              <Text style={styles.supersetLinkText}>Add {selectedIds.length} as a superset</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+    </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  selectorCard: {
+  sheet: {
+    flex: 1,
+    padding: 20,
     backgroundColor: '#ffffff',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-    padding: 12,
-    marginBottom: 14,
   },
   selectorTitle: {
-    fontSize: 16,
+    fontSize: 22,
     fontWeight: '700',
     color: '#111827',
   },
@@ -163,47 +212,66 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 10,
+    marginBottom: 16,
   },
-  selectorToggleIcon: {
-    fontSize: 14,
-    color: '#6b7280',
-    fontWeight: '700',
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: '#f3f4f6',
+    paddingHorizontal: 12,
   },
   searchInput: {
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#d1d5db',
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    flex: 1,
+    fontSize: 16,
+    color: '#111827',
   },
   categoryFiltersRow: {
+    alignItems: 'center',
     gap: 8,
-    paddingVertical: 10,
+    paddingVertical: 12,
   },
   categoryFilterChip: {
     borderRadius: 999,
     borderWidth: 1,
     borderColor: '#e5e7eb',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
     backgroundColor: '#ffffff',
   },
   categoryFilterChipActive: {
-    backgroundColor: '#f97316',
-    borderColor: '#f97316',
+    backgroundColor: '#111827',
+    borderColor: '#111827',
   },
   categoryFilterText: {
     color: '#374151',
     fontWeight: '600',
-    fontSize: 12,
+    fontSize: 14,
   },
   categoryFilterTextActive: {
     color: '#ffffff',
   },
+  createRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 14,
+    marginTop: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: '#d1d5db',
+  },
+  createText: {
+    flex: 1,
+    color: '#2563eb',
+    fontSize: 16,
+    fontWeight: '600',
+  },
   optionsList: {
-    maxHeight: 220,
+    flex: 1, // list fills the sheet instead of a fixed 220px box
     borderWidth: 1,
     borderColor: '#e5e7eb',
     borderRadius: 8,
@@ -211,45 +279,50 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     backgroundColor: '#ffffff',
   },
-  dragHintText: {
-    color: '#6b7280',
-    fontSize: 12,
-    marginTop: 8,
-  },
   optionRow: {
     paddingHorizontal: 8,
-    paddingVertical: 8,
+    paddingVertical: 12,
     borderRadius: 8,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 12,
     marginBottom: 4,
   },
   optionRowSelected: {
-    backgroundColor: '#e5e7eb',
+    backgroundColor: '#eff6ff',
+  },
+  optionRowDisabled: {
+    opacity: 0.5,
+  },
+  optionText: {
+    flex: 1,
+    gap: 2,
   },
   optionName: {
-    flex: 1,
     color: '#111827',
+    fontSize: 16,
     fontWeight: '600',
-    marginRight: 8,
+  },
+  optionSub: {
+    fontSize: 13,
+    color: '#6b7280',
   },
   emptySelectorText: {
     textAlign: 'center',
     color: '#6b7280',
     paddingVertical: 12,
   },
-  selectedLabel: {
-    marginTop: 10,
-    marginBottom: 8,
-    color: '#4b5563',
-    fontWeight: '500',
+  footer: {
+    paddingTop: 12,
+    marginTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: '#e5e7eb',
   },
   addButton: {
-    backgroundColor: '#111827',
-    borderRadius: 10,
+    backgroundColor: '#2563eb',
+    borderRadius: 14,
     paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingVertical: 16,
     alignItems: 'center',
   },
   addButtonDisabled: {
@@ -257,6 +330,16 @@ const styles = StyleSheet.create({
   },
   addButtonText: {
     color: '#ffffff',
+    fontSize: 17,
     fontWeight: '600',
+  },
+  supersetLink: {
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  supersetLinkText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#111827',
   },
 });

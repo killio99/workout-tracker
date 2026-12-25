@@ -11,6 +11,7 @@ import {
 import AnimatedPressable from '../components/AnimatedPressable';
 import ExercisePicker from '../components/ExercisePicker';
 import CategoryPills from '../components/CategoryPills';
+import { Ionicons } from '@expo/vector-icons';
 
 export const Pressable = AnimatedPressable;
 
@@ -54,7 +55,8 @@ export default function WorkoutDetails({
   workouts,
   availableExercises,
   categories,
-  onAddExerciseToWorkout,
+  onAddExercisesToWorkout,
+  onCreateExercise,
   onDeleteExercise,
   onRenameWorkout,
   onReorderWorkoutExercises,
@@ -64,7 +66,7 @@ export default function WorkoutDetails({
   const { workoutId, title } = route.params;
   const [isSupersetSelectionMode, setIsSupersetSelectionMode] = useState(false);
   const [selectedSupersetExerciseIds, setSelectedSupersetExerciseIds] = useState([]);
-  const [completedExerciseIds, setCompletedExerciseIds] = useState([]);
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
   
 
   // used by the DragList reorder so a long press doesn't also count as a tap
@@ -76,14 +78,6 @@ export default function WorkoutDetails({
 
   useEffect(() => {
     setSelectedSupersetExerciseIds((currentIds) =>
-      currentIds.filter((exerciseId) =>
-        exercises.some((exercise) => exercise.workout_exercise_id === exerciseId)
-      )
-    );
-  }, [exercises]);
-
-  useEffect(() => {
-    setCompletedExerciseIds((currentIds) =>
       currentIds.filter((exerciseId) =>
         exercises.some((exercise) => exercise.workout_exercise_id === exerciseId)
       )
@@ -146,16 +140,6 @@ export default function WorkoutDetails({
       }
 
       return [...currentIds, item.workout_exercise_id];
-    });
-  };
-
-  const toggleExerciseCompleted = (exerciseId) => {
-    setCompletedExerciseIds((currentIds) => {
-      if (currentIds.includes(exerciseId)) {
-        return currentIds.filter((id) => id !== exerciseId);
-      }
-
-      return [...currentIds, exerciseId];
     });
   };
 
@@ -230,7 +214,19 @@ export default function WorkoutDetails({
           <ExercisePicker
             availableExercises={availableExercises}
             categories={categories}
-            onAddExercise={(exerciseId) => onAddExerciseToWorkout(workoutId, exerciseId)}
+            existingExerciseIds={exercises.map((e) => e.exercise_id)}
+            //can be added as a superset or added normally
+            onAddExercises={async (exerciseIds, asSuperset) => {
+              const added = await onAddExercisesToWorkout(workoutId, exerciseIds);
+              if (asSuperset && added.length >= 2) {
+                //adds then makes the superset if you want it with the added exercises returned
+                onSetSuperset(workoutId, added.map((e) => e.workout_exercise_id), createUuid());
+              }
+            }}
+            onCreateExercise={onCreateExercise}
+            workoutName={name}
+            visible={isPickerOpen}
+            onClose={() => setIsPickerOpen(false)}
           />
 
           {availableExercises.length === 0 ? (
@@ -292,13 +288,11 @@ export default function WorkoutDetails({
                   ? supersetMetaById[item.superset_group_id] ?? null
                   : null;
                 const isSupersetSelected = selectedSupersetExerciseIds.includes(item.workout_exercise_id);
-                const isCompleted = completedExerciseIds.includes(item.workout_exercise_id);
 
                 return (
                   <Pressable
                     style={[
                       styles.itemRow,
-                      isCompleted && styles.itemRowCompleted,
                       supersetMeta && {
                         borderLeftWidth: 6,
                         borderLeftColor: supersetMeta.color,
@@ -319,23 +313,6 @@ export default function WorkoutDetails({
                     }}
                   >
                     <View style={styles.itemTopRow}>
-                      <Pressable
-                        style={[
-                          styles.completedCircle,
-                          isCompleted && styles.completedCircleActive,
-                        ]}
-                        onPress={() => toggleExerciseCompleted(item.workout_exercise_id)}
-                      >
-                        <Text
-                          style={[
-                            styles.completedCircleText,
-                            isCompleted && styles.completedCircleTextActive,
-                          ]}
-                        >
-                          {isCompleted ? '✓' : ''}
-                        </Text>
-                      </Pressable>
-
                       <Pressable
                         style={styles.itemInfoRow}
                         delayLongPress={180}
@@ -361,26 +338,26 @@ export default function WorkoutDetails({
                           });
                         }}
                       >
-                        <Text style={[styles.itemText, isCompleted && styles.itemTextCompleted]}>
+                        <Text style={styles.itemText}>
                           {item.name}
                         </Text>
                         <CategoryPills categories={exerciseCategories} />
                       </Pressable>
-                      {supersetMeta && (
-                        <>
-                      <Pressable
-                        style={styles.supersetRemoveButton}
-                        onPress={() => {
-                          if (isSupersetSelectionMode) {
-                            toggleSupersetSelection(item);
-                            return;
-                          }
+                      {supersetMeta ? (
+                        <Pressable
+                          style={styles.supersetRemoveButton}
+                          onPress={() => {
+                            if (isSupersetSelectionMode) {
+                              toggleSupersetSelection(item);
+                              return;
+                            }
 
-                          handleRemoveFromSuperset(item);
-                        }}
-                      >
-                        <Text style={styles.supersetRemoveButtonText}>Ungroup</Text>
-                      </Pressable>
+                            handleRemoveFromSuperset(item);
+                          }}
+                        >
+                          <Text style={styles.supersetRemoveButtonText}>Ungroup</Text>
+                        </Pressable>
+                      ) : null}
                       <Pressable
                         style={styles.deleteButton}
                         delayLongPress={180}
@@ -401,10 +378,9 @@ export default function WorkoutDetails({
                       >
                         <Text style={styles.deleteButtonText}>X</Text>
                       </Pressable>
-                      </>)}
                     </View>
                     <View style={styles.metricsRow}>
-                      <Text style={[styles.metricsText, isCompleted && styles.metricsTextCompleted]}>
+                      <Text style={styles.metricsText}>
                         {linkedExercise?.sets || 'N/A'} x {linkedExercise?.reps || 'N/A'}  - {linkedExercise?.weight_lb || 'N/A'}lb
                       </Text>
                     </View>
@@ -419,12 +395,27 @@ export default function WorkoutDetails({
         </>
       )}
 
+        {/* floating + opens the Add exercises sheet */}
+        <Pressable style={styles.addExercisesButton} onPress={() => setIsPickerOpen(true)}>
+          <Ionicons name="add" size={28} color="#fff" />
+        </Pressable>
       </View>
     </TouchableWithoutFeedback>
   );
 }
 
 export const styles = StyleSheet.create({
+  addExercisesButton: {
+    backgroundColor: '#f97316',
+    position: 'absolute',
+    right: 20,
+    bottom: 20,
+    height: 56,
+    width: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   container: {
     flex: 1,
     backgroundColor: '#f4f4f5',
@@ -527,10 +518,6 @@ export const styles = StyleSheet.create({
     paddingVertical: 8,
     marginBottom: 4,
   },
-  itemRowCompleted: {
-    backgroundColor: '#ecfdf5',
-    borderColor: '#22c55e',
-  },
   itemRowSelectable: {
     borderColor: '#cbd5e1',
   },
@@ -546,29 +533,6 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-start',
-  },
-  completedCircle: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: '#d1d5db',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 8,
-    backgroundColor: '#ffffff',
-  },
-  completedCircleActive: {
-    borderColor: '#16a34a',
-    backgroundColor: '#16a34a',
-  },
-  completedCircleText: {
-    color: 'transparent',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  completedCircleTextActive: {
-    color: '#ffffff',
   },
   supersetRow: {
     flexDirection: 'row',
@@ -637,10 +601,6 @@ export const styles = StyleSheet.create({
     fontSize: 14,
     color: '#111827',
   },
-  itemTextCompleted: {
-    color: '#166534',
-    fontWeight: '600',
-  },
   metricsRow: {
     flexDirection: 'row',
     gap: 8,
@@ -650,9 +610,6 @@ export const styles = StyleSheet.create({
     /*Grayer, smaller text */
     fontSize: 12,
     color: '#555555'
-  },
-  metricsTextCompleted: {
-    color: '#166534',
   },
   categoryPill: {
     borderRadius: 999,

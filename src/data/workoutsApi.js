@@ -104,23 +104,25 @@ export async function deleteWorkout(workoutId) {
   }
 }
 
-// position comes from the app (highest position + 1), so this is one request
-export async function addExerciseToWorkout(workoutId, exerciseId, position) {
+// Adds several exercises in one request, positions start at startPosition which is
+// (highest position + 1, from the app) and count up, so none collide
+export async function addExercisesToWorkout(workoutId, exerciseIds, startPosition) {
+  const rows = exerciseIds.map((exerciseId, index) => ({
+    workout_id: workoutId,
+    exercise_id: exerciseId,
+    position: startPosition + index,
+  }));
+
   const { data, error } = await supabase
     .from('workout_exercises')
-    .insert({
-      workout_id: workoutId,
-      exercise_id: exerciseId,
-      position,
-    })
-    .select('workout_exercise_id, exercise_id, position, superset_group_id, exercises(name)')
-    .single();
+    .insert(rows)
+    .select('workout_exercise_id, exercise_id, position, superset_group_id, exercises(name)');
 
   if (error) {
-    throw new Error(`Could not add exercise to workout: ${error.message}`);
+    throw new Error(`Could not add exercises to workout: ${error.message}`);
   }
 
-  return mapWorkoutExerciseRow(data);
+  return data.map(mapWorkoutExerciseRow).sort((a, b) => a.position - b.position);
 }
 
 export async function deleteWorkoutExercise(workoutId, workoutExerciseId) {
@@ -135,6 +137,7 @@ export async function deleteWorkoutExercise(workoutId, workoutExerciseId) {
   }
 }
 
+//also used to make a new one when passed in with createUuid();
 export async function setSuperset(workoutExerciseIds, supersetId) {
   //puts supersetId on workout exercise
   //removing from a superset just passes null in as the supersetId

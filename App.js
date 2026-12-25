@@ -21,7 +21,7 @@ import {
   updateExerciseForCurrentUser,
 } from './src/data/exercisesApi';
 import {
-  addExerciseToWorkout,
+  addExercisesToWorkout,
   addWorkout,
   deleteWorkoutExercise,
   deleteWorkout,
@@ -55,7 +55,8 @@ function WorkoutStackNavigator({
   onAddWorkout,
   onDeleteWorkout,
   onRenameWorkout,
-  onAddExerciseToWorkout,
+  onAddExercisesToWorkout,
+  onCreateExercise,
   onDeleteExercise,
   onReorderWorkoutExercises,
   onSetSuperset,
@@ -89,7 +90,8 @@ function WorkoutStackNavigator({
             availableExercises={weightExercises}
             categories={categories}
             onRenameWorkout={onRenameWorkout}
-            onAddExerciseToWorkout={onAddExerciseToWorkout}
+            onCreateExercise={onCreateExercise}
+            onAddExercisesToWorkout={onAddExercisesToWorkout}
             onDeleteExercise={onDeleteExercise}
             onReorderWorkoutExercises={onReorderWorkoutExercises}
             onSetSuperset={onSetSuperset}
@@ -117,7 +119,7 @@ function WorkoutStackNavigator({
 function WeightsStackNavigator({
   weightExercises,
   categories,
-  onAddWeightExercise,
+  onCreateExercise,
   onDeleteWeightExercise,
   onUpdateWeightExercise,
   onSetExerciseCategories,
@@ -130,7 +132,7 @@ function WeightsStackNavigator({
             {...props}
             weightExercises={weightExercises}
             categories={categories}
-            onAddWeightExercise={onAddWeightExercise}
+            onCreateExercise={onCreateExercise}
             onDeleteWeightExercise={onDeleteWeightExercise}
             onUpdateWeightExercise={onUpdateWeightExercise}
           />
@@ -305,7 +307,6 @@ export default function App() {
   };
 
   const handleRenameWorkout = async (id, name) => {
-
     try {
       //in db
       await renameWorkout(id, name);
@@ -323,8 +324,8 @@ export default function App() {
     }
   }
 
-  const handleAddExerciseToWorkout = async (workoutId, exerciseId) => {
-    if (!exerciseId) {
+  const handleAddExercisesToWorkout = async (workoutId, exerciseIds) => {
+    if (exerciseIds.length === 0) {
       return;
     }
 
@@ -338,9 +339,9 @@ export default function App() {
     const nextPosition = Math.max(-1, ...positions) + 1;
 
     try {
-      const newWorkoutExercise = await addExerciseToWorkout(
+      const newWorkoutExercises = await addExercisesToWorkout(
         workoutId,
-        exerciseId,
+        exerciseIds,
         nextPosition
       );
 
@@ -352,18 +353,21 @@ export default function App() {
 
           return {
             ...workout,
-            exercises: [...workout.exercises, newWorkoutExercise],
+            exercises: [...workout.exercises, ...newWorkoutExercises],
           };
         })
       );
+
+      return newWorkoutExercises;
     } catch (error) {
       setSupabaseTestStatus({
         phase: 'error',
         message:
           error instanceof Error
             ? error.message
-            : 'Failed to add exercise to workout in Supabase.',
+            : 'Failed to add exercises to workout in Supabase.',
       });
+      return [];
     }
   };
 
@@ -503,7 +507,7 @@ export default function App() {
     }
   };
 
-  const handleAddWeightExercise = async (name) => {
+  const handleCreateExercise = async (name) => {
     const trimmedName = name.trim();
     if (!trimmedName) {
       return '';
@@ -668,7 +672,8 @@ export default function App() {
                 onAddWorkout={handleAddWorkout}
                 onDeleteWorkout={handleDeleteWorkout}
                 onRenameWorkout={handleRenameWorkout}
-                onAddExerciseToWorkout={handleAddExerciseToWorkout}
+                onAddExercisesToWorkout={handleAddExercisesToWorkout}
+                onCreateExercise={handleCreateExercise}
                 onDeleteExercise={handleDeleteExercise}
                 onReorderWorkoutExercises={handleReorderWorkoutExercises}
                 onSetSuperset={handleSetSuperset}
@@ -690,7 +695,7 @@ export default function App() {
               <WeightsStackNavigator
                 weightExercises={weightExercises}
                 categories={categories}
-                onAddWeightExercise={handleAddWeightExercise}
+                onCreateExercise={handleCreateExercise}
                 onDeleteWeightExercise={handleDeleteWeightExercise}
                 onUpdateWeightExercise={handleUpdateWeightExercise}
                 onSetExerciseCategories={handleSetExerciseCategories}

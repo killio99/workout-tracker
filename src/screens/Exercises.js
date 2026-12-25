@@ -23,7 +23,7 @@ export default function Exercises({
   navigation,
   weightExercises,
   categories,
-  onAddWeightExercise,
+  onCreateExercise,
   onDeleteWeightExercise,
   onUpdateWeightExercise,
 }) {
@@ -35,7 +35,7 @@ export default function Exercises({
   const [currentDraft, setCurrentDraft] = useState(null);
 
   const handleAddExercise = () => {
-    onAddWeightExercise(exerciseName);
+    onCreateExercise(exerciseName);
     setExerciseName('');
   };
 
