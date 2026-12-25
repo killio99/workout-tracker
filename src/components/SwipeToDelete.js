@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { Alert, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -25,7 +25,7 @@ const SLIDE = {
 }; // same out and back
 
 // Only one row open at a time (like iOS Mail): swiping a row closes the open one.
-let openRow = null; // { id, close }
+let openRow = null; // the open row's x (shared values keep their identity)
 
 // Swipe a row right to delete it:
 // - long (past 45%) or fast swipe: the row slides off, then asks to confirm
@@ -35,8 +35,6 @@ let openRow = null; // { id, close }
 export default function SwipeToDelete({ title, onDelete, enabled = true, style, children }) {
   const { width } = useWindowDimensions();
   const x = useSharedValue(0); // the row's offset
-  const startX = useSharedValue(0);
-  const id = useRef({}).current; // stable identity across re-renders
 
   const close = () => {
     x.value = withTiming(0, SLIDE);
@@ -44,12 +42,12 @@ export default function SwipeToDelete({ title, onDelete, enabled = true, style, 
 
   // a swipe started here: slide any other open row closed
   const closeOthers = () => {
-    if (openRow && openRow.id !== id) openRow.close();
+    if (openRow && openRow !== x) openRow.value = withTiming(0, SLIDE);
     openRow = null;
   };
 
   const registerOpen = () => {
-    openRow = { id, close };
+    openRow = x;
   };
 
   const confirmDelete = () => {
@@ -75,11 +73,10 @@ export default function SwipeToDelete({ title, onDelete, enabled = true, style, 
     .activeOffsetX([-10, 10]) // horizontal intent...
     .failOffsetY([-10, 10]) // ...vertical movement goes to the list's scroll
     .onStart(() => {
-      startX.value = x.value;
       scheduleOnRN(closeOthers);
     })
-    .onUpdate((e) => {
-      x.value = Math.max(0, startX.value + e.translationX / FRICTION);
+    .onChange((e) => {
+      x.value = Math.max(0, x.value + e.changeX / FRICTION); // add this frame's movement
     })
     .onEnd((e) => {
       const isFling = e.velocityX > FLING_VELOCITY;
