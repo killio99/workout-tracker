@@ -39,6 +39,9 @@ const AccountStack = createNativeStackNavigator();
 const stackOptions = {
   animation: 'slide_from_right',
   animationDuration: 220,
+  headerShadowVisible: false,    // no divider line under the header
+  headerStyle: { backgroundColor: '#ffffff' },
+  headerBackButtonDisplayMode: 'minimal', // back arrow only, no "Workouts" label (iOS)
 };
 
 // Allows for navigation in a stack for this page, go back, forward...
@@ -244,18 +247,15 @@ export default function App() {
   };
 
   const handleAddWorkout = async (name) => {
-    const trimmedName = name.trim();
-    if (!trimmedName) {
-      return;
-    }
-
     try {
-      const newWorkout = await addWorkout(trimmedName);
+      const newWorkout = await addWorkout(name);
       if (!newWorkout) {
         return;
       }
 
       setWorkouts((currentWorkouts) => [newWorkout, ...currentWorkouts]);
+
+      return newWorkout;
     } catch (error) {
       setSupabaseTestStatus({
         phase: 'error',

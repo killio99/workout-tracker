@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import AnimatedPressable from '../components/AnimatedPressable';
+import { Ionicons } from '@expo/vector-icons';
 
 const Pressable = AnimatedPressable;
 
@@ -16,23 +17,16 @@ export default function Workouts({ navigation, workouts, onAddWorkout, onDeleteW
   
   return (
     <View style={styles.container}>
-      <View style={styles.addWorkoutRow}>
 
-        {/*Search bar */}
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search exercises"
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-          returnKeyType="search"
-        />
-        
-        <Pressable style={styles.addButton} onPress={onAddWorkout}>
-          <Text style={styles.addButtonText}>Add</Text>
-        </Pressable>
-      </View>
+      <TextInput
+        style={styles.searchInput}
+        placeholder="Search exercises"
+        value={searchQuery}
+        onChangeText={setSearchQuery}
+        returnKeyType="search"
+      />
 
-      {/* list of workouts for a user*/}
+      {workouts.length > 0 ? ( 
       <FlatList
         data={workouts}
         keyExtractor={(item) => item.workout_id}
@@ -58,13 +52,23 @@ export default function Workouts({ navigation, workouts, onAddWorkout, onDeleteW
             </Pressable>
           </View>
         )}
-        ListEmptyComponent={
-          <Text style={styles.emptyText}>No workouts yet.</Text>
-        }
       />
+      ) : (
+        <Text style={styles.emptyText}>No workouts yet.</Text>
+      )}
+      
+
+      <Pressable style={styles.addButton} onPress={async () => {
+        const w = await onAddWorkout('New workout');
+        console.log(w);
+        if (w) navigation.navigate('WorkoutDetails', { workoutId: w.workout_id, title: w.name });
+      }}>
+        <Ionicons name="add" size={28} color="#fff"/>
+      </Pressable>
 
       <StatusBar style="auto" />
     </View>
+    
   );
 }
 
@@ -73,7 +77,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#ffffff',
     paddingHorizontal: 16,
-    paddingTop: 20,
   },
   title: {
     fontSize: 28,
@@ -81,23 +84,24 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     color: '#111827',
   },
-  addWorkoutRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 14,
-  },
   searchInput: {
     backgroundColor: '#ffffff',
     borderWidth: 1,
     borderColor: '#d1d5db',
     borderRadius: 8,
     paddingHorizontal: 10,
-    paddingVertical: 8,
+    paddingVertical: 10,
+    marginBottom: 12,
   },
   addButton: {
     backgroundColor: '#f97316',
-    borderRadius: 10,
-    paddingHorizontal: 16,
+    position: 'absolute',
+    right: 20,
+    bottom: 20,
+    height: 56,
+    width: 56,
+    borderRadius: 28,
+    alignItems: 'center',
     justifyContent: 'center',
   },
   addButtonText: {

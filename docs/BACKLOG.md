@@ -6,6 +6,7 @@
 
 - user registrations page
 
+- add exercise, type in name then autcorrect or pick more commom one on enter so you can add them just as easily as a notes list
     
 - Add a multiselect categories for a workout as well as an exercise
     - Workout muscle groups.
