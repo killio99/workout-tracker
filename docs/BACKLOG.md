@@ -6,23 +6,6 @@
 
 - user registrations page
 
-- allow users to create their own categories, in the categories table
-    1. Setup api
-    2. load categoresi into Account.js
-    3. CRUD stuff there
-
-    - trigger to insert the default categories into the users on creation
-    - Set up in db already
-    - add a unique rule on colors and index for categories
-
-- clean up AI slop from API js files
-    - [x] SQL: `user_id default auth.uid()`
-    - [x] SQL: `unique (workout_id, position) deferrable initially deferred`
-    - [x] Remove `getCurrentUserId` / `ensureWorkoutOwnedByCurrentUser` + `.eq('user_id')` (RLS covers it)
-    - [x] Reorder with one `.upsert(rows, { onConflict: 'workout_exercise_id' })`, drop temp-position pass (workoutsApi.js `reorderWorkoutExercisesForCurrentUser`)
-    - [x] Add exercise in one request: pass `position` from App.js (`exercises.length`), insert with `.select('..., exercises(name, category)')`, reuse `mapWorkoutExerciseRow`
-    - [x] Merge the two superset functions into `setSuperset(ids[], supersetId)` using `.in(...)`
-    - [x] On delete, clear partner's `superset_group_id`; then delete `normalizeSupersets` (workoutsApi.js) and `normalizeWorkoutSupersets` (App.js)
     
 - Add a multiselect categories for a workout as well as an exercise
     - Workout muscle groups.
