@@ -6,15 +6,11 @@ import { matchesCategoryFilter, primaryCategoryName } from '../utils/categories'
 
 const Pressable = AnimatedPressable;
 
-// Collapsible card for picking an exercise: search, category filter, tap to select + Add,
-// or long press to start dragging (the parent screen owns the drag itself).
+// Collapsible card for picking an exercise: search, category filter, tap to select + Add.
 export default function ExercisePicker({
   availableExercises,
   categories,
-  draggingOption,
   onAddExercise,
-  onStartDrag,
-  onLayout,
 }) {
   const [selectedExerciseId, setSelectedExerciseId] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -51,7 +47,7 @@ export default function ExercisePicker({
   };
 
   return (
-    <View style={styles.selectorCard} onLayout={onLayout}>
+    <View style={styles.selectorCard}>
       <Pressable
         style={styles.selectorHeader}
         onPress={() => setIsCollapsed((current) => !current)}
@@ -108,23 +104,14 @@ export default function ExercisePicker({
               keyboardShouldPersistTaps="handled"
               renderItem={({ item }) => {
                 const isSelected = selectedExerciseId === item.exercise_id;
-                const isDraggingThisOption = draggingOption?.exercise_id === item.exercise_id;
 
                 return (
                   <Pressable
                     style={[
                       styles.optionRow,
                       isSelected && styles.optionRowSelected,
-                      isDraggingThisOption && styles.optionRowDraggingSource,
                     ]}
-                    delayLongPress={180}
                     onPress={() => setSelectedExerciseId(item.exercise_id)}
-                    onLongPress={(event) => {
-                      onStartDrag(item, {
-                        x: event.nativeEvent.pageX,
-                        y: event.nativeEvent.pageY,
-                      });
-                    }}
                   >
                     <Text style={styles.optionName}>{item.name}</Text>
                     <CategoryPills categories={item.categories} />
@@ -240,9 +227,6 @@ const styles = StyleSheet.create({
   },
   optionRowSelected: {
     backgroundColor: '#e5e7eb',
-  },
-  optionRowDraggingSource: {
-    opacity: 0.2,
   },
   optionName: {
     flex: 1,

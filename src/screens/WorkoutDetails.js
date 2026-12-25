@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import DragList from 'react-native-draglist';
 import {
-  Animated,
   Keyboard,
-  PanResponder,
   StyleSheet,
   Text,
   TextInput,
@@ -64,65 +62,17 @@ export default function WorkoutDetails({
   onUpdateWeightExercise,
 }) {
   const { workoutId, title } = route.params;
-  const [draggingOption, setDraggingOption] = useState(null);
-  const [dropZoneActive, setDropZoneActive] = useState(false);
   const [isSupersetSelectionMode, setIsSupersetSelectionMode] = useState(false);
   const [selectedSupersetExerciseIds, setSelectedSupersetExerciseIds] = useState([]);
   const [completedExerciseIds, setCompletedExerciseIds] = useState([]);
+  
 
-  const draggingOptionRef = useRef(null);
-  const dropZoneActiveRef = useRef(false);
+  // used by the DragList reorder so a long press doesn't also count as a tap
   const suppressTapAfterLongPressRef = useRef(false);
-  const dragIndicatorPosition = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
-  const dragIndicatorSizeRef = useRef({ width: 260, height: 40 });
-
-  const lastDragPointRef = useRef({ x: 0, y: 0 });
-  const containerRef = useRef(null);
-  const containerBoundsRef = useRef({ x: 0, y: 0 });
-  const workoutListZoneRef = useRef(null);
-  const workoutListBoundsRef = useRef(null);
 
   const workout = workouts.find((item) => item.workout_id === workoutId);
   const exercises = workout?.exercises ?? [];
   const [name, setName] = useState(workout?.name ?? title);
-
-  const measureWorkoutListZone = () => {
-    if (containerRef.current) {
-      containerRef.current.measureInWindow((x, y) => {
-        containerBoundsRef.current = { x, y };
-      });
-    }
-
-    if (!workoutListZoneRef.current) {
-      return;
-    }
-
-    workoutListZoneRef.current.measureInWindow((x, y, width, height) => {
-      workoutListBoundsRef.current = { x, y, width, height };
-    });
-  };
-
-  const isPointInsideDropTarget = (point, zone) => {
-    if (!zone) {
-      return false;
-    }
-
-    const padding = 18;
-    return (
-      point.x >= zone.x - padding &&
-      point.x <= zone.x + zone.width + padding &&
-      point.y >= zone.y - padding &&
-      point.y <= zone.y + zone.height + padding
-    );
-  };
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      measureWorkoutListZone();
-    }, 0);
-
-    return () => clearTimeout(timer);
-  }, [exercises.length]);
 
   useEffect(() => {
     setSelectedSupersetExerciseIds((currentIds) =>
@@ -139,93 +89,6 @@ export default function WorkoutDetails({
       )
     );
   }, [exercises]);
-
-  const toLocalIndicatorPosition = (point) => ({
-    x:
-      point.x -
-      containerBoundsRef.current.x -
-      dragIndicatorSizeRef.current.width / 2,
-    y:
-      point.y -
-      containerBoundsRef.current.y -
-      dragIndicatorSizeRef.current.height / 2,
-  });
-
-  const finishOptionDrag = () => {
-    const draggedExercise = draggingOptionRef.current;
-    if (!draggedExercise) {
-      return;
-    }
-
-    const releasePoint = lastDragPointRef.current;
-    const droppedInWorkoutList = isPointInsideDropTarget(
-      releasePoint,
-      workoutListBoundsRef.current
-    );
-
-    if (droppedInWorkoutList || dropZoneActiveRef.current) {
-      onAddExerciseToWorkout(workoutId, draggedExercise.exercise_id);
-    }
-
-    draggingOptionRef.current = null;
-    setDraggingOption(null);
-    dropZoneActiveRef.current = false;
-    setDropZoneActive(false);
-  };
-
-  const startOptionDrag = (item, startPoint) => {
-    measureWorkoutListZone();
-
-    draggingOptionRef.current = item;
-    setDraggingOption(item);
-    lastDragPointRef.current = startPoint;
-
-    const localPosition = toLocalIndicatorPosition(startPoint);
-    dragIndicatorPosition.setValue(localPosition);
-
-    const isActive = isPointInsideDropTarget(startPoint, workoutListBoundsRef.current);
-    dropZoneActiveRef.current = isActive;
-    setDropZoneActive(isActive);
-  };
-
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => false,
-      onStartShouldSetPanResponderCapture: () => Boolean(draggingOptionRef.current),
-      onMoveShouldSetPanResponder: () => Boolean(draggingOptionRef.current),
-      onMoveShouldSetPanResponderCapture: () => Boolean(draggingOptionRef.current),
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderMove: (event) => {
-        if (!draggingOptionRef.current) {
-          return;
-        }
-
-        const point = {
-          x: event.nativeEvent.pageX,
-          y: event.nativeEvent.pageY,
-        };
-
-        lastDragPointRef.current = point;
-        dragIndicatorPosition.setValue(toLocalIndicatorPosition(point));
-
-        const isActive = isPointInsideDropTarget(point, workoutListBoundsRef.current);
-        if (isActive !== dropZoneActiveRef.current) {
-          dropZoneActiveRef.current = isActive;
-          setDropZoneActive(isActive);
-        }
-      },
-      onPanResponderRelease: () => {
-        if (draggingOptionRef.current) {
-          finishOptionDrag();
-        }
-      },
-      onPanResponderTerminate: () => {
-        if (draggingOptionRef.current) {
-          finishOptionDrag();
-        }
-      },
-    })
-  ).current;
 
   const handleItemLongPress = (onDragStart) => {
     suppressTapAfterLongPressRef.current = true;
@@ -321,12 +184,7 @@ export default function WorkoutDetails({
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-      <View
-        ref={containerRef}
-        style={styles.container}
-        onLayout={measureWorkoutListZone}
-        {...panResponder.panHandlers}
-      >
+      <View style={styles.container}>
         <View style={styles.header}>
           <TextInput
             style={styles.title}
@@ -372,10 +230,7 @@ export default function WorkoutDetails({
           <ExercisePicker
             availableExercises={availableExercises}
             categories={categories}
-            draggingOption={draggingOption}
             onAddExercise={(exerciseId) => onAddExerciseToWorkout(workoutId, exerciseId)}
-            onStartDrag={startOptionDrag}
-            onLayout={measureWorkoutListZone}
           />
 
           {availableExercises.length === 0 ? (
@@ -415,15 +270,7 @@ export default function WorkoutDetails({
             </View>
           ) : null}
 
-          <View
-            ref={workoutListZoneRef}
-            collapsable={false}
-            onLayout={measureWorkoutListZone}
-            style={[
-              styles.workoutListZone,
-              dropZoneActive && styles.workoutListZoneActive,
-            ]}
-          >
+          <View style={styles.workoutListZone}>
             <DragList
               data={exercises}
               keyExtractor={(item) => item.workout_exercise_id}
@@ -572,29 +419,6 @@ export default function WorkoutDetails({
         </>
       )}
 
-        {draggingOption ? (
-          <Animated.View
-            pointerEvents="none"
-            onLayout={(event) => {
-              const { width, height } = event.nativeEvent.layout;
-              dragIndicatorSizeRef.current = { width, height };
-            }}
-            style={[
-              styles.dragIndicator,
-              {
-                transform: [
-                  { translateX: dragIndicatorPosition.x },
-                  { translateY: dragIndicatorPosition.y },
-                ],
-              },
-            ]}
-          >
-            <View style={styles.optionRowDragIndicator}>
-              <Text style={styles.optionName}>{draggingOption.name}</Text>
-              <CategoryPills categories={draggingOption.categories} />
-            </View>
-          </Animated.View>
-        ) : null}
       </View>
     </TouchableWithoutFeedback>
   );
@@ -632,24 +456,6 @@ export const styles = StyleSheet.create({
   supersetToolbarButtonText: {
     color: '#ffffff',
     fontWeight: '600',
-  },
-  optionRowDragIndicator: {
-    width: 260,
-    paddingHorizontal: 8,
-    paddingVertical: 8,
-    borderRadius: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#d1d5db',
-  },
-  optionName: {
-    flex: 1,
-    color: '#111827',
-    fontWeight: '600',
-    marginRight: 8,
   },
   helperText: {
     color: '#6b7280',
@@ -708,10 +514,6 @@ export const styles = StyleSheet.create({
     borderColor: 'transparent',
     borderRadius: 10,
     marginBottom: 8,
-  },
-  workoutListZoneActive: {
-    borderColor: '#f97316',
-    backgroundColor: '#fff7ed',
   },
   listContent: {
     paddingBottom: 24,
@@ -877,11 +679,5 @@ export const styles = StyleSheet.create({
     textAlign: 'center',
     color: '#6b7280',
     marginTop: 20,
-  },
-  dragIndicator: {
-    position: 'absolute',
-    zIndex: 999,
-    elevation: 12,
-    opacity: 0.45,
   },
 });
