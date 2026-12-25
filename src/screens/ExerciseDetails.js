@@ -1,23 +1,15 @@
 import { Picker } from '@react-native-picker/picker';
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
+import CategoryPills from '../components/CategoryPills';
 
-const CATEGORIES = ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Legs', 'Core', 'Soccer'];
-
-
-const CATEGORY_COLORS = {
-  Chest: '#f97316',
-  Back: '#0ea5e9',
-  Shoulders: '#8b5cf6',
-  Biceps: '#22c55e',
-  Triceps: '#ef4444',
-  Legs: '#f59e0b',
-  Core: '#0b3ef5',
-  Soccer: '#000000',
-  Uncategorized: '#6b7280'
-};
-
-export default function ExerciseDetails({ route, weightExercises, onUpdateWeightExercise }) {
+export default function ExerciseDetails({
+  route,
+  weightExercises,
+  categories,
+  onUpdateWeightExercise,
+  onSetExerciseCategories,
+}) {
   const { exerciseId, title } = route.params;
   const exercise = weightExercises.find((item) => item.exercise_id === exerciseId);
 
@@ -51,16 +43,7 @@ export default function ExerciseDetails({ route, weightExercises, onUpdateWeight
             <View style={styles.topRow}>
               <View style={styles.titleRow}>
                 <Text style={styles.itemText}>{exercise.name}</Text>
-                <View
-                  style={[
-                    styles.categoryPill,
-                    { backgroundColor: CATEGORY_COLORS[exercise.category] },
-                  ]}
-                >
-                  <Text style={styles.categoryPillText}>
-                    {exercise.category}
-                  </Text>
-                </View>
+                <CategoryPills categories={exercise.categories} />
               </View>
             </View>
             <View style={styles.metricsRow}>
@@ -92,17 +75,17 @@ export default function ExerciseDetails({ route, weightExercises, onUpdateWeight
           </View>
           <View style={styles.pickerWrapper}>
             <Picker
-              selectedValue={exercise.category ?? 'Uncategorized'}
+              selectedValue={exercise.categories[0]?.category_id ?? ''}
               onValueChange={(value) =>
-                onUpdateWeightExercise(exercise.exercise_id, { category: value })
+                onSetExerciseCategories(exercise.exercise_id, value ? [value] : [])
               }
             >
-              <Picker.Item label="Select category" value="Uncategorized" />
-              {CATEGORIES.map((category) => (
+              <Picker.Item label="Select category" value="" />
+              {categories.map((category) => (
                 <Picker.Item
-                  key={category}
-                  label={category}
-                  value={category}
+                  key={category.category_id}
+                  label={category.name}
+                  value={category.category_id}
                 />
               ))}
             </Picker>

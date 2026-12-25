@@ -1,29 +1,16 @@
 import { useState } from 'react';
 import { FlatList, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import AnimatedPressable from './AnimatedPressable';
+import CategoryPills from './CategoryPills';
+import { matchesCategoryFilter, primaryCategoryName } from '../utils/categories';
 
 const Pressable = AnimatedPressable;
-
-const CATEGORIES = ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Legs', 'Core', 'Soccer'];
-
-export const CATEGORY_COLORS = {
-  Chest: '#f97316',
-  Back: '#0ea5e9',
-  Shoulders: '#8b5cf6',
-  Biceps: '#22c55e',
-  Triceps: '#ef4444',
-  Legs: '#f59e0b',
-  Core: '#0b3ef5',
-  Soccer: '#000000',
-  Uncategorized: '#6b7280'
-};
-
-const CATEGORY_FILTERS = ['All', ...CATEGORIES];
 
 // Collapsible card for picking an exercise: search, category filter, tap to select + Add,
 // or long press to start dragging (the parent screen owns the drag itself).
 export default function ExercisePicker({
   availableExercises,
+  categories,
   draggingOption,
   onAddExercise,
   onStartDrag,
@@ -34,17 +21,19 @@ export default function ExercisePicker({
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [isCollapsed, setIsCollapsed] = useState(true);
 
+  const categoryFilters = ['All', ...categories.map((c) => c.name)];
+
   const sortedExerciseOptions = [...availableExercises].sort((a, b) => {
-    if (a.category !== b.category) {
-      return a.category.localeCompare(b.category);
+    const byCategory = primaryCategoryName(a).localeCompare(primaryCategoryName(b));
+    if (byCategory !== 0) {
+      return byCategory;
     }
 
     return a.name.localeCompare(b.name);
   });
 
   const filteredExerciseOptions = sortedExerciseOptions.filter((exercise) => {
-    const categoryPass =
-      selectedCategory === 'All' || exercise.category === selectedCategory;
+    const categoryPass = matchesCategoryFilter(exercise, selectedCategory);
     const queryPass = exercise.name
       .toLowerCase()
       .includes(searchQuery.trim().toLowerCase());
@@ -88,7 +77,7 @@ export default function ExercisePicker({
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.categoryFiltersRow}
           >
-            {CATEGORY_FILTERS.map((categoryFilter) => {
+            {categoryFilters.map((categoryFilter) => {
               const isActive = selectedCategory === categoryFilter;
               return (
                 <Pressable
@@ -138,14 +127,7 @@ export default function ExercisePicker({
                     }}
                   >
                     <Text style={styles.optionName}>{item.name}</Text>
-                    <View
-                      style={[
-                        styles.categoryPill,
-                        { backgroundColor: CATEGORY_COLORS[item.category] },
-                      ]}
-                    >
-                      <Text style={styles.categoryPillText}>{item.category}</Text>
-                    </View>
+                    <CategoryPills categories={item.categories} />
                   </Pressable>
                 );
               }}
@@ -267,16 +249,6 @@ const styles = StyleSheet.create({
     color: '#111827',
     fontWeight: '600',
     marginRight: 8,
-  },
-  categoryPill: {
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-  },
-  categoryPillText: {
-    color: '#ffffff',
-    fontSize: 10,
-    fontWeight: '700',
   },
   emptySelectorText: {
     textAlign: 'center',

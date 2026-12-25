@@ -49,7 +49,15 @@ export default function Workouts({ navigation, workouts, onAddWorkout, onDeleteW
                 <Text style={styles.itemMeta} numberOfLines={1}>
                   {count} {count === 1 ? 'exercise' : 'exercises'}{preview ? `: ${preview}` : ''}
                 </Text>
-                <Text style></Text>
+                {item.categories.length > 0 ? (
+                  <View style={styles.pillRow}>
+                    {item.categories.map((c) => (
+                      <View key={c.category_id} style={[styles.pill, { backgroundColor: c.color }]}>
+                        <Text style={styles.pillText}>{c.name}</Text>
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
               </View>
               <Ionicons name="chevron-forward" size={18} color="#9ca3af" />
             </Pressable>
@@ -135,6 +143,22 @@ const styles = StyleSheet.create({
   itemMeta: {
     fontSize: 15,
     color: '#6b7280',
+  },
+  pillRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 4,
+  },
+  pill: {
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  pillText: {
+    color: '#ffffff',
+    fontSize: 11,
+    fontWeight: '700',
   },
   emptyText: {
     textAlign: 'center',

@@ -5,11 +5,10 @@ import { supabase } from '../lib/supabase';
 
 function mapWorkoutExerciseRow(row) {
   return {
-    // keeps DB column names; only flattens the joined exercise name/category
+    // keeps DB column names; only flattens the joined exercise name
     workout_exercise_id: row.workout_exercise_id,
     exercise_id: row.exercise_id,
     name: row.exercises?.name ?? 'Unknown exercise',
-    category: row.exercises?.category ?? '',
     position: row.position,
     superset_group_id: row.superset_group_id ?? null,
   };
@@ -25,6 +24,8 @@ function mapWorkoutRow(row) {
   return {
     workout_id: row.workout_id,
     name: row.name ?? '',
+    // flatten the join rows to [{ category_id, name, color }]
+    categories: (row.workout_categories ?? []).map((wc) => wc.categories).filter(Boolean),
     exercises: workoutExercises,
   };
 }
@@ -32,18 +33,27 @@ function mapWorkoutRow(row) {
 export async function loadWorkouts() {
   const { data, error } = await supabase
     .from('workouts')
+    // Nested select: Supabase joins through the foreign keys for us, but returns
+    // each workout once with its categories/exercises as nested arrays,
+    // instead of a flat SQL join that repeats the workout row per match.
     .select(
       `
       workout_id,
       name,
+      workout_categories (
+        categories (
+          category_id,
+          name,
+          color
+        )
+      ),
       workout_exercises (
         workout_exercise_id,
         exercise_id,
         position,
         superset_group_id,
         exercises (
-          name,
-          category
+          name
         )
       )
     `
@@ -78,6 +88,7 @@ export async function addWorkout(name) {
   return {
     workout_id: data.workout_id,
     name: data.name ?? trimmedName,
+    categories: [],
     exercises: [],
   };
 }
@@ -102,7 +113,7 @@ export async function addExerciseToWorkout(workoutId, exerciseId, position) {
       exercise_id: exerciseId,
       position,
     })
-    .select('workout_exercise_id, exercise_id, position, superset_group_id, exercises(name, category)')
+    .select('workout_exercise_id, exercise_id, position, superset_group_id, exercises(name)')
     .single();
 
   if (error) {

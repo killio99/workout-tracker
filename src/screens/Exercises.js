@@ -12,28 +12,17 @@ import {
 } from 'react-native';
 import AnimatedPressable from '../components/AnimatedPressable';
 import { matchesSearch } from '../utils/search';
+import CategoryPills from '../components/CategoryPills';
+import { matchesCategoryFilter, primaryCategoryName } from '../utils/categories';
 
 const Pressable = AnimatedPressable;
 
-const CATEGORIES = ['All', 'Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Legs', 'Core', 'Soccer', 'Uncategorized'];
-
-
-const CATEGORY_COLORS = {
-  Chest: '#f97316',
-  Back: '#0ed7e9',
-  Shoulders: '#8b5cf6',
-  Biceps: '#22c55e',
-  Triceps: '#ef4444',
-  Legs: '#f59e0b',
-  Core: '#0b3ef5',
-  Soccer: '#000000',
-  Uncategorized: '#6b7280'
-};
 
 
 export default function Exercises({
   navigation,
   weightExercises,
+  categories,
   onAddWeightExercise,
   onDeleteWeightExercise,
   onUpdateWeightExercise,
@@ -42,6 +31,7 @@ export default function Exercises({
   const [isSelectorCollapsed, setIsSelectorCollapsed] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const categoryFilters = ['All', ...categories.map((c) => c.name), 'Uncategorized'];
   const [currentDraft, setCurrentDraft] = useState(null);
 
   const handleAddExercise = () => {
@@ -67,9 +57,10 @@ export default function Exercises({
   const sortedExerciseOptions = [...weightExercises].sort((a, b) => {
     // sorts by category first, then name
 
-    if (a.category !== b.category) {
-      //compare categories alphabetically
-      return a.category < b.category ? -1 : 1
+    //compare first categories alphabetically
+    const byCategory = primaryCategoryName(a).localeCompare(primaryCategoryName(b));
+    if (byCategory !== 0) {
+      return byCategory;
     }
 
     return a.name.localeCompare(b.name);
@@ -78,7 +69,7 @@ export default function Exercises({
   const filteredExerciseOptions = sortedExerciseOptions.filter((exercise) => {
     //if true, it gets included
     //if it matches category
-    return (selectedCategory === 'All' || exercise.category === selectedCategory) && 
+    return matchesCategoryFilter(exercise, selectedCategory) && 
         //and it matches search query
         exercise.name.toLowerCase().includes(searchQuery.trim().toLowerCase());
   
@@ -109,7 +100,7 @@ export default function Exercises({
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.categoryFiltersRow}
             >
-              {CATEGORIES.map((categoryFilter) => {
+              {categoryFilters.map((categoryFilter) => {
                 const isActive = selectedCategory === categoryFilter;
                 return (
                   <Pressable
@@ -146,8 +137,6 @@ export default function Exercises({
           keyExtractor={(item) => item.exercise_id}
           contentContainerStyle={styles.listContent}
           renderItem={({ item }) => {
-            const categoryColor = CATEGORY_COLORS[item.category];
-
             // each item row
             return (
               <View style={styles.itemRow}>
@@ -163,14 +152,7 @@ export default function Exercises({
                   >
                     <View style={styles.titleRow}>
                       <Text style={styles.itemText}>{item.name}</Text>
-                      <View
-                        style={[
-                          styles.categoryPill,
-                          { backgroundColor: categoryColor },
-                        ]}
-                      >
-                        <Text style={styles.categoryPillText}>{item.category}</Text>
-                      </View>
+                      <CategoryPills categories={item.categories} />
                     </View>
                   </Pressable>
                   <Pressable

@@ -17,6 +17,7 @@ import {
   addExerciseForCurrentUser,
   deleteExerciseForCurrentUser,
   loadExercisesForCurrentUser,
+  setExerciseCategories,
   updateExerciseForCurrentUser,
 } from './src/data/exercisesApi';
 import {
@@ -29,6 +30,7 @@ import {
   setSuperset,
   renameWorkout,
 } from './src/data/workoutsApi';
+import { loadCategoriesForCurrentUser } from './src/data/categoriesApi';
 
 const Tab = createBottomTabNavigator();
 const WorkoutStack = createNativeStackNavigator();
@@ -49,6 +51,7 @@ const stackOptions = {
 function WorkoutStackNavigator({
   workouts,
   weightExercises,
+  categories,
   onAddWorkout,
   onDeleteWorkout,
   onRenameWorkout,
@@ -57,6 +60,7 @@ function WorkoutStackNavigator({
   onReorderWorkoutExercises,
   onSetSuperset,
   onUpdateWeightExercise,
+  onSetExerciseCategories,
 }) {
   return (
     /*stackOptions is a reused variable set above*/
@@ -83,6 +87,7 @@ function WorkoutStackNavigator({
             {...props}
             workouts={workouts}
             availableExercises={weightExercises}
+            categories={categories}
             onRenameWorkout={onRenameWorkout}
             onAddExerciseToWorkout={onAddExerciseToWorkout}
             onDeleteExercise={onDeleteExercise}
@@ -97,6 +102,8 @@ function WorkoutStackNavigator({
           <ExerciseDetails
             {...props}
             weightExercises={weightExercises}
+            onSetExerciseCategories={onSetExerciseCategories}
+            categories={categories}
             onUpdateWeightExercise={onUpdateWeightExercise}
           />
         )}
@@ -109,9 +116,11 @@ function WorkoutStackNavigator({
 //Note: History and Account tabs dont have this bc they don't have stack navigation
 function WeightsStackNavigator({
   weightExercises,
+  categories,
   onAddWeightExercise,
   onDeleteWeightExercise,
   onUpdateWeightExercise,
+  onSetExerciseCategories,
 }) {
   return (
     <WeightsStack.Navigator screenOptions={stackOptions}>
@@ -120,6 +129,7 @@ function WeightsStackNavigator({
           <Exercises
             {...props}
             weightExercises={weightExercises}
+            categories={categories}
             onAddWeightExercise={onAddWeightExercise}
             onDeleteWeightExercise={onDeleteWeightExercise}
             onUpdateWeightExercise={onUpdateWeightExercise}
@@ -131,6 +141,8 @@ function WeightsStackNavigator({
           <ExerciseDetails
             {...props}
             weightExercises={weightExercises}
+            onSetExerciseCategories={onSetExerciseCategories}
+            categories={categories}
             onUpdateWeightExercise={onUpdateWeightExercise}
           />
         )}
@@ -144,6 +156,7 @@ export default function App() {
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [workouts, setWorkouts] = useState([]);
   const [weightExercises, setWeightExercises] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [supabaseTestStatus, setSupabaseTestStatus] = useState({
     phase: 'loading',
     message: 'Testing Supabase connection...',
@@ -196,6 +209,7 @@ export default function App() {
     if (!session) {
       setWorkouts([]);
       setWeightExercises([]);
+      setCategories([]);
       setSupabaseTestStatus({
         phase: 'error',
         message: 'Sign in to load data.',
@@ -210,12 +224,14 @@ export default function App() {
       });
 
       try {
-        const [exercisesData, workoutsData] = await Promise.all([
+        const [exercisesData, workoutsData, categoriesData] = await Promise.all([
           loadExercisesForCurrentUser(),
           loadWorkouts(),
+          loadCategoriesForCurrentUser(),
         ]);
 
         setWeightExercises(exercisesData);
+        setCategories(categoriesData);
         setWorkouts(workoutsData);
 
         setSupabaseTestStatus({
@@ -531,6 +547,26 @@ export default function App() {
     }
   };
 
+  const handleSetExerciseCategories = async (exerciseId, categoryIds) => {
+    // in app first, using the loaded categories for name/color
+    setWeightExercises((currentExercises) =>
+      currentExercises.map((exercise) =>
+        exercise.exercise_id === exerciseId
+          ? { ...exercise, categories: categories.filter((c) => categoryIds.includes(c.category_id)) }
+          : exercise
+      )
+    );
+
+    try {
+      await setExerciseCategories(exerciseId, categoryIds);
+    } catch (error) {
+      setSupabaseTestStatus({
+        phase: 'error',
+        message: error instanceof Error ? error.message : 'Failed to update exercise categories.',
+      });
+    }
+  };
+
   const handleUpdateWeightExercise = async (exerciseId, updates) => {
     setWeightExercises((currentExercises) =>
       currentExercises.map((exercise) => {
@@ -628,6 +664,7 @@ export default function App() {
               <WorkoutStackNavigator
                 workouts={workouts}
                 weightExercises={weightExercises}
+                categories={categories}
                 onAddWorkout={handleAddWorkout}
                 onDeleteWorkout={handleDeleteWorkout}
                 onRenameWorkout={handleRenameWorkout}
@@ -636,6 +673,7 @@ export default function App() {
                 onReorderWorkoutExercises={handleReorderWorkoutExercises}
                 onSetSuperset={handleSetSuperset}
                 onUpdateWeightExercise={handleUpdateWeightExercise}
+                onSetExerciseCategories={handleSetExerciseCategories}
               />
             )}
           </Tab.Screen>
@@ -651,9 +689,11 @@ export default function App() {
             {() => (
               <WeightsStackNavigator
                 weightExercises={weightExercises}
+                categories={categories}
                 onAddWeightExercise={handleAddWeightExercise}
                 onDeleteWeightExercise={handleDeleteWeightExercise}
                 onUpdateWeightExercise={handleUpdateWeightExercise}
+                onSetExerciseCategories={handleSetExerciseCategories}
               />
             )}
           </Tab.Screen>

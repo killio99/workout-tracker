@@ -11,7 +11,8 @@ import {
   View,
 } from 'react-native';
 import AnimatedPressable from '../components/AnimatedPressable';
-import ExercisePicker, { CATEGORY_COLORS } from '../components/ExercisePicker';
+import ExercisePicker from '../components/ExercisePicker';
+import CategoryPills from '../components/CategoryPills';
 
 export const Pressable = AnimatedPressable;
 
@@ -54,6 +55,7 @@ export default function WorkoutDetails({
   route,
   workouts,
   availableExercises,
+  categories,
   onAddExerciseToWorkout,
   onDeleteExercise,
   onRenameWorkout,
@@ -369,6 +371,7 @@ export default function WorkoutDetails({
         <>
           <ExercisePicker
             availableExercises={availableExercises}
+            categories={categories}
             draggingOption={draggingOption}
             onAddExercise={(exerciseId) => onAddExerciseToWorkout(workoutId, exerciseId)}
             onStartDrag={startOptionDrag}
@@ -437,8 +440,7 @@ export default function WorkoutDetails({
                 const linkedExercise = availableExercises.find(
                   (exercise) => exercise.exercise_id === item.exercise_id
                 );
-                const category =
-                  linkedExercise?.category ?? item.category ?? 'Uncategorized';
+                const exerciseCategories = linkedExercise?.categories ?? [];
                 const supersetMeta = item.superset_group_id
                   ? supersetMetaById[item.superset_group_id] ?? null
                   : null;
@@ -515,15 +517,7 @@ export default function WorkoutDetails({
                         <Text style={[styles.itemText, isCompleted && styles.itemTextCompleted]}>
                           {item.name}
                         </Text>
-                        <View
-                          style={[
-                            styles.categoryPill,
-                            { backgroundColor: CATEGORY_COLORS[category] },
-                          ]}
-                        >
-                          <Text style={styles.categoryPillText}>{category}</Text>
-                          
-                        </View>
+                        <CategoryPills categories={exerciseCategories} />
                       </Pressable>
                       {supersetMeta && (
                         <>
@@ -597,18 +591,7 @@ export default function WorkoutDetails({
           >
             <View style={styles.optionRowDragIndicator}>
               <Text style={styles.optionName}>{draggingOption.name}</Text>
-              <View
-                style={[
-                  styles.categoryPill,
-                  {
-                    backgroundColor: CATEGORY_COLORS[draggingOption.category],
-                  },
-                ]}
-              >
-                <Text style={styles.categoryPillText}>
-                  {draggingOption.category}
-                </Text>
-              </View>
+              <CategoryPills categories={draggingOption.categories} />
             </View>
           </Animated.View>
         ) : null}

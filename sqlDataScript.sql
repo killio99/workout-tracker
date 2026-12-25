@@ -42,25 +42,25 @@ BEGIN
   INSERT INTO public.categories (user_id, name, color) VALUES (v_user, 'Triceps', '#ef4444')
   RETURNING category_id INTO c_triceps;
 
-  -- Exercises (category column kept until the app reads exercise_categories)
-  INSERT INTO public.exercises (user_id, name, category, notes, sets, reps, weight_lb)
-  VALUES (v_user, 'Bench Press', 'Chest', 'Flat barbell bench', '4', '8', '185')
+  -- Exercises (categories are linked below in exercise_categories)
+  INSERT INTO public.exercises (user_id, name, notes, sets, reps, weight_lb)
+  VALUES (v_user, 'Bench Press', 'Flat barbell bench', '4', '8', '185')
   RETURNING exercise_id INTO v_bench;
 
-  INSERT INTO public.exercises (user_id, name, category, notes, sets, reps, weight_lb)
-  VALUES (v_user, 'Barbell Row', 'Back', 'Overhand grip', '4', '10', '155')
+  INSERT INTO public.exercises (user_id, name, notes, sets, reps, weight_lb)
+  VALUES (v_user, 'Barbell Row', 'Overhand grip', '4', '10', '155')
   RETURNING exercise_id INTO v_row;
 
-  INSERT INTO public.exercises (user_id, name, category, notes, sets, reps, weight_lb)
-  VALUES (v_user, 'Shoulder Press', 'Shoulders', 'Seated dumbbell press', '3', '10', '55')
+  INSERT INTO public.exercises (user_id, name, notes, sets, reps, weight_lb)
+  VALUES (v_user, 'Shoulder Press', 'Seated dumbbell press', '3', '10', '55')
   RETURNING exercise_id INTO v_press;
 
-  INSERT INTO public.exercises (user_id, name, category, notes, sets, reps, weight_lb)
-  VALUES (v_user, 'Dumbbell Curl', 'Biceps', 'Controlled tempo', '3', '12', '30')
+  INSERT INTO public.exercises (user_id, name, notes, sets, reps, weight_lb)
+  VALUES (v_user, 'Dumbbell Curl', 'Controlled tempo', '3', '12', '30')
   RETURNING exercise_id INTO v_curl;
 
-  INSERT INTO public.exercises (user_id, name, category, notes, sets, reps, weight_lb)
-  VALUES (v_user, 'Tricep Pushdown', 'Triceps', 'Rope attachment', '3', '12', '50')
+  INSERT INTO public.exercises (user_id, name, notes, sets, reps, weight_lb)
+  VALUES (v_user, 'Tricep Pushdown', 'Rope attachment', '3', '12', '50')
   RETURNING exercise_id INTO v_extension;
 
   -- Exercise tags (Bench Press has two to test multi-select)
