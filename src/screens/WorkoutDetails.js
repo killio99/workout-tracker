@@ -12,6 +12,7 @@ import AnimatedPressable from '../components/AnimatedPressable';
 import ExercisePicker from '../components/ExercisePicker';
 import CategoryPills from '../components/CategoryPills';
 import { Ionicons } from '@expo/vector-icons';
+import SwipeToDelete from '../components/SwipeToDelete';
 
 export const Pressable = AnimatedPressable;
 
@@ -290,6 +291,13 @@ export default function WorkoutDetails({
                 const isSupersetSelected = selectedSupersetExerciseIds.includes(item.workout_exercise_id);
 
                 return (
+                  // swipe right to delete, asks to confirm (off while picking a superset or dragging)
+                  <SwipeToDelete
+                    title={item.name}
+                    onDelete={() => onDeleteExercise(workoutId, item.workout_exercise_id)}
+                    enabled={!isSupersetSelectionMode && !isActive}
+                    style={styles.swipeContainer}
+                  >
                   <Pressable
                     style={[
                       styles.itemRow,
@@ -358,26 +366,6 @@ export default function WorkoutDetails({
                           <Text style={styles.supersetRemoveButtonText}>Ungroup</Text>
                         </Pressable>
                       ) : null}
-                      <Pressable
-                        style={styles.deleteButton}
-                        delayLongPress={180}
-                        onLongPress={() => handleItemLongPress(onDragStart)}
-                        onPressOut={() => handleItemPressOut(onDragEnd)}
-                        onPress={() => {
-                          if (isSupersetSelectionMode) {
-                            toggleSupersetSelection(item);
-                            return;
-                          }
-
-                          if (shouldSkipTap()) {
-                            return;
-                          }
-
-                          onDeleteExercise(workoutId, item.workout_exercise_id);
-                        }}
-                      >
-                        <Text style={styles.deleteButtonText}>X</Text>
-                      </Pressable>
                     </View>
                     <View style={styles.metricsRow}>
                       <Text style={styles.metricsText}>
@@ -385,6 +373,7 @@ export default function WorkoutDetails({
                       </Text>
                     </View>
                   </Pressable>
+                  </SwipeToDelete>
                 );
               }}
               ListEmptyComponent={
@@ -516,7 +505,9 @@ export const styles = StyleSheet.create({
     borderColor: '#e5e7eb',
     paddingHorizontal: 12,
     paddingVertical: 8,
-    marginBottom: 4,
+  },
+  swipeContainer: {
+    marginBottom: 4, // spacing between cards lives on the swipe wrapper
   },
   itemRowSelectable: {
     borderColor: '#cbd5e1',
@@ -620,17 +611,6 @@ export const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 10,
     fontWeight: '700',
-  },
-  deleteButton: {
-    marginLeft: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
-    backgroundColor: '#dc2626',
-  },
-  deleteButtonText: {
-    color: '#ffffff',
-    fontWeight: '600',
   },
   emptyText: {
     textAlign: 'center',

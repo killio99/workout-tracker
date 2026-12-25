@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import AnimatedPressable from '../components/AnimatedPressable';
 import { Ionicons } from '@expo/vector-icons';
+import SwipeToDelete from '../components/SwipeToDelete';
 
 const Pressable = AnimatedPressable;
 
@@ -35,6 +36,8 @@ export default function Workouts({ navigation, workouts, onAddWorkout, onDeleteW
           const count = item.exercises.length;
           const preview = item.exercises.slice(0, 3).map((e) => e.name).join(', ');
           return (
+            // swipe right to delete (asks to confirm)
+            <SwipeToDelete title={item.name} onDelete={() => onDeleteWorkout(item.workout_id)}>
             <Pressable
               style={styles.itemRow}
               onPress={() =>
@@ -61,6 +64,7 @@ export default function Workouts({ navigation, workouts, onAddWorkout, onDeleteW
               </View>
               <Ionicons name="chevron-forward" size={18} color="#9ca3af" />
             </Pressable>
+            </SwipeToDelete>
           );
         }}
       />
@@ -87,7 +91,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#ffffff',
-    paddingHorizontal: 16,
   },
   title: {
     fontSize: 28,
@@ -96,6 +99,7 @@ const styles = StyleSheet.create({
     color: '#111827',
   },
   searchInput: {
+    marginHorizontal: 16,
     backgroundColor: '#ffffff',
     borderWidth: 1,
     borderColor: '#d1d5db',
@@ -128,6 +132,7 @@ const styles = StyleSheet.create({
     gap: 12,
     minHeight: 64,
     paddingVertical: 10,
+    paddingHorizontal: 16, // padding lives in the row so swipes start at the screen edge
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: '#e5e7eb',
   },
@@ -161,6 +166,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   emptyText: {
+    marginHorizontal: 16,
     textAlign: 'center',
     color: '#6b7280',
     marginTop: 20,

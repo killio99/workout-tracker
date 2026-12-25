@@ -4,6 +4,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Workouts from './src/screens/Workouts';
 import WorkoutDetails from './src/screens/WorkoutDetails';
 import Exercises from './src/screens/Exercises';
@@ -624,7 +625,8 @@ export default function App() {
   }
 
   return (
-    <View style={styles.root}>
+    // needed once at the root for swipe gestures (react-native-gesture-handler)
+    <GestureHandlerRootView style={styles.root}>
       <NavigationContainer>
         <Tab.Navigator
           screenOptions={{
@@ -741,7 +743,7 @@ export default function App() {
       </NavigationContainer>
 
       <StatusBanner status={supabaseTestStatus} />
-    </View>
+    </GestureHandlerRootView>
   );
 }
 

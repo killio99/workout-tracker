@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import AnimatedPressable from '../components/AnimatedPressable';
+import SwipeToDelete from '../components/SwipeToDelete';
 import { matchesSearch } from '../utils/search';
 import CategoryPills from '../components/CategoryPills';
 import { matchesCategoryFilter, primaryCategoryName } from '../utils/categories';
@@ -137,8 +138,13 @@ export default function Exercises({
           keyExtractor={(item) => item.exercise_id}
           contentContainerStyle={styles.listContent}
           renderItem={({ item }) => {
-            // each item row
+            // each item row; swipe right to delete (asks to confirm)
             return (
+            <SwipeToDelete
+              title={item.name}
+              onDelete={() => onDeleteWeightExercise(item.exercise_id)}
+              style={styles.swipeContainer}
+            >
               <View style={styles.itemRow}>
                 <View style={styles.topRow}>
                   <Pressable
@@ -154,12 +160,6 @@ export default function Exercises({
                       <Text style={styles.itemText}>{item.name}</Text>
                       <CategoryPills categories={item.categories} />
                     </View>
-                  </Pressable>
-                  <Pressable
-                    style={styles.deleteButton}
-                    onPress={() => onDeleteWeightExercise(item.exercise_id)}
-                  >
-                    <Text style={styles.deleteButtonText}>X</Text>
                   </Pressable>
                 </View>
                 <View style={styles.metricsRow}>
@@ -189,6 +189,7 @@ export default function Exercises({
                   />
                 </View>
               </View>
+              </SwipeToDelete>
             );
           }}
           ListEmptyComponent={
@@ -403,7 +404,9 @@ const styles = StyleSheet.create({
     borderColor: '#e5e7eb',
     paddingHorizontal: 12,
     paddingVertical: 12,
-    marginBottom: 8,
+  },
+  swipeContainer: {
+    marginBottom: 8, // spacing between cards lives on the swipe wrapper
   },
   topRow: {
     flexDirection: 'row',
@@ -447,17 +450,6 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 8,
-  },
-  deleteButton: {
-    marginLeft: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
-    backgroundColor: '#dc2626',
-  },
-  deleteButtonText: {
-    color: '#ffffff',
-    fontWeight: '600',
   },
   emptyText: {
     textAlign: 'center',
