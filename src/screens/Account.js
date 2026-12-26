@@ -1,9 +1,10 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import AnimatedPressable from '../components/AnimatedPressable';
 
 const Pressable = AnimatedPressable;
 
-export default function Account({ session, onLogout }) {
+export default function Account({ navigation, session, categories, onLogout }) {
   return (
     <View style={styles.container}>
       <View style={styles.card}>
@@ -23,6 +24,16 @@ export default function Account({ session, onLogout }) {
         ) : (
           <Text style={styles.subtitle}>No active session.</Text>
         )}
+
+        <Pressable style={styles.linkRow} onPress={() => navigation.navigate('Categories')}>
+          <View style={styles.dots}>
+            {categories.slice(0, 3).map((c) => (
+              <View key={c.category_id} style={[styles.dot, { backgroundColor: c.color }]} />
+            ))}
+          </View>
+          <Text style={styles.linkText}>Categories</Text>
+          <Ionicons name="chevron-forward" size={18} color="#9ca3af" />
+        </Pressable>
 
         <Pressable style={styles.logoutButton} onPress={onLogout}>
           <Text style={styles.logoutButtonText}>Log out</Text>
@@ -79,6 +90,31 @@ const styles = StyleSheet.create({
     color: '#111827',
     fontSize: 15,
     marginTop: 2,
+  },
+  linkRow: {
+    marginTop: 18,
+    minHeight: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    backgroundColor: '#f3f4f6',
+  },
+  dots: {
+    flexDirection: 'row',
+    gap: 3,
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  linkText: {
+    flex: 1,
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#111827',
   },
   logoutButton: {
     marginTop: 18,

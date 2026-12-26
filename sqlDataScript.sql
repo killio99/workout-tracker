@@ -16,6 +16,8 @@ DECLARE
   c_shoulders uuid;
   c_biceps uuid;
   c_triceps uuid;
+  c_legs uuid;
+  c_core uuid;
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM auth.users WHERE id = v_user) THEN
     RAISE EXCEPTION 'User % not found in auth.users', v_user;
@@ -41,6 +43,10 @@ BEGIN
   RETURNING category_id INTO c_biceps;
   INSERT INTO public.categories (user_id, name, color) VALUES (v_user, 'Triceps', '#ef4444')
   RETURNING category_id INTO c_triceps;
+  INSERT INTO public.categories (user_id, name, color) VALUES (v_user, 'Legs', '#eab308')
+  RETURNING category_id INTO c_legs;
+  INSERT INTO public.categories (user_id, name, color) VALUES (v_user, 'Core', '#14b8a6')
+  RETURNING category_id INTO c_core;
 
   -- Exercises (categories are linked below in exercise_categories)
   INSERT INTO public.exercises (user_id, name, notes, sets, reps, weight_lb)
@@ -71,6 +77,44 @@ BEGIN
     (v_press, c_shoulders),
     (v_curl, c_biceps),
     (v_extension, c_triceps);
+
+  -- More exercises, tagged by category name (not in any workout)
+  WITH extra (name, notes, sets, reps, weight_lb, cats) AS (
+    VALUES
+      ('Incline Dumbbell Press', '30 degree bench', '3', '10', '60', ARRAY['Chest']),
+      ('Cable Fly', 'Squeeze at the middle', '3', '15', '25', ARRAY['Chest']),
+      ('Push-up', 'Bodyweight', '3', '20', NULL, ARRAY['Chest', 'Triceps']),
+      ('Pull-up', 'Full hang each rep', '4', '8', NULL, ARRAY['Back', 'Biceps']),
+      ('Lat Pulldown', 'Wide grip', '3', '12', '120', ARRAY['Back']),
+      ('Seated Cable Row', 'V-handle', '3', '12', '130', ARRAY['Back']),
+      ('Deadlift', 'Conventional stance', '3', '5', '275', ARRAY['Back', 'Legs']),
+      ('Lateral Raise', 'Slow on the way down', '3', '15', '20', ARRAY['Shoulders']),
+      ('Face Pull', 'Rope to forehead', '3', '15', '40', ARRAY['Shoulders', 'Back']),
+      ('Arnold Press', NULL, '3', '10', '40', ARRAY['Shoulders']),
+      ('Hammer Curl', 'Neutral grip', '3', '12', '35', ARRAY['Biceps']),
+      ('Preacher Curl', 'EZ bar', '3', '10', '60', ARRAY['Biceps']),
+      ('Skull Crusher', 'EZ bar to forehead', '3', '10', '70', ARRAY['Triceps']),
+      ('Dips', 'Lean forward for chest', '3', '12', NULL, ARRAY['Triceps', 'Chest']),
+      ('Back Squat', 'High bar', '4', '6', '225', ARRAY['Legs']),
+      ('Romanian Deadlift', 'Soft knees', '3', '10', '185', ARRAY['Legs']),
+      ('Leg Press', NULL, '3', '12', '360', ARRAY['Legs']),
+      ('Walking Lunge', 'Dumbbells at sides', '3', '12', '40', ARRAY['Legs']),
+      ('Calf Raise', 'Pause at the top', '4', '15', '90', ARRAY['Legs']),
+      ('Plank', '45 seconds', '3', '1', NULL, ARRAY['Core']),
+      ('Hanging Leg Raise', NULL, '3', '12', NULL, ARRAY['Core']),
+      ('Cable Crunch', 'Kneeling', '3', '15', '70', ARRAY['Core'])
+  ),
+  inserted AS (
+    INSERT INTO public.exercises (user_id, name, notes, sets, reps, weight_lb)
+    SELECT v_user, name, notes, sets, reps, weight_lb FROM extra
+    RETURNING exercise_id, name
+  )
+  INSERT INTO public.exercise_categories (exercise_id, category_id)
+  SELECT i.exercise_id, c.category_id
+  FROM inserted i
+  JOIN extra x ON x.name = i.name
+  CROSS JOIN LATERAL unnest(x.cats) AS cat(name)
+  JOIN public.categories c ON c.user_id = v_user AND c.name = cat.name;
 
   -- Workout
   INSERT INTO public.workouts (user_id, name, workout_date, notes)

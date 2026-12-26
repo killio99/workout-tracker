@@ -11,6 +11,7 @@ import {
 import AnimatedPressable from '../components/AnimatedPressable';
 import ExercisePicker from '../components/ExercisePicker';
 import CategoryPills from '../components/CategoryPills';
+import CategoryField from '../components/CategoryField';
 import { Ionicons } from '@expo/vector-icons';
 import SwipeToDelete from '../components/SwipeToDelete';
 
@@ -60,6 +61,8 @@ export default function WorkoutDetails({
   onCreateExercise,
   onDeleteExercise,
   onRenameWorkout,
+  onSetWorkoutCategories,
+  onAddCategory,
   onReorderWorkoutExercises,
   onSetSuperset,
   onUpdateWeightExercise,
@@ -219,6 +222,14 @@ export default function WorkoutDetails({
         <Text style={styles.emptyText}>This workout no longer exists.</Text>
       ) : (
         <>
+          {/* tap to tag the workout via the category sheet */}
+          <CategoryField
+            categories={categories}
+            selectedIds={(workout.categories ?? []).map((c) => c.category_id)}
+            onChange={(ids) => onSetWorkoutCategories(workoutId, ids)}
+            onCreate={onAddCategory}
+            style={styles.workoutCategories}
+          />
           <ExercisePicker
             availableExercises={availableExercises}
             categories={categories}
@@ -442,6 +453,10 @@ export const styles = StyleSheet.create({
     alignItems: 'center', // button lines up with the title
     marginHorizontal: 6,
     marginBottom: 6,
+  },
+  workoutCategories: {
+    marginHorizontal: 6,
+    marginBottom: 12,
   },
   title: {
     fontSize: 28,

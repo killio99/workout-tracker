@@ -174,3 +174,20 @@ export async function renameWorkout(workoutId, name) {
   const { error } = await supabase.from('workouts').update({ name }).eq('workout_id', workoutId);
   if (error) throw new Error(`Could not rename workout: ${error.message}`);
 }
+
+// Replaces the whole set (delete all, insert new): simple, always correct, matches setExerciseCategories.
+// Trade-off: if the insert fails, the workout has no categories until saved again.
+export async function setWorkoutCategories(workoutId, categoryIds) {
+  const { error: deleteError } = await supabase
+    .from('workout_categories')
+    .delete()
+    .eq('workout_id', workoutId);
+  if (deleteError) throw new Error(`Could not update workout categories: ${deleteError.message}`);
+
+  if (categoryIds.length === 0) return;
+
+  const { error: insertError } = await supabase
+    .from('workout_categories')
+    .insert(categoryIds.map((categoryId) => ({ workout_id: workoutId, category_id: categoryId })));
+  if (insertError) throw new Error(`Could not update workout categories: ${insertError.message}`);
+}

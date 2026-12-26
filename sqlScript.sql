@@ -179,7 +179,8 @@ create table if not exists public.categories(
   color text not null default '#6b7280',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint categories_name_not_blank check (length(trim(name)) > 0)
+  constraint categories_name_not_blank check (length(trim(name)) > 0),
+  constraint categories_name_max_len check (char_length(name) <= 20) -- matches CATEGORY_NAME_MAX in the app
 );
 
 -- Unique name per user (case-insensitive); also speeds up lookups by user_id

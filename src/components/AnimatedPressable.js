@@ -17,7 +17,7 @@ export default function AnimatedPressable({
     Animated.spring(scale, {
       toValue: pressScale,
       useNativeDriver: true,
-      speed: 40,
+      speed: 60,
       bounciness: 0,
     }).start();
 
@@ -30,7 +30,7 @@ export default function AnimatedPressable({
     Animated.spring(scale, {
       toValue: 1,
       useNativeDriver: true,
-      speed: 40,
+      speed: 100, // quick pop back
       bounciness: 0,
     }).start();
 

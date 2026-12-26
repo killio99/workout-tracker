@@ -1,9 +1,9 @@
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Workouts from './src/screens/Workouts';
 import WorkoutDetails from './src/screens/WorkoutDetails';
@@ -11,6 +11,7 @@ import Exercises from './src/screens/Exercises';
 import ExerciseDetails from './src/screens/ExerciseDetails';
 import History from './src/screens/History';
 import Account from './src/screens/Account';
+import Categories from './src/screens/Categories';
 import SignIn from './src/screens/SignIn';
 import StatusBanner from './src/components/StatusBanner';
 import { supabase } from './src/lib/supabase';
@@ -30,8 +31,14 @@ import {
   reorderWorkoutExercises,
   setSuperset,
   renameWorkout,
+  setWorkoutCategories,
 } from './src/data/workoutsApi';
-import { loadCategoriesForCurrentUser } from './src/data/categoriesApi';
+import {
+  addCategoryForCurrentUser,
+  deleteCategoryForCurrentUser,
+  loadCategoriesForCurrentUser,
+  updateCategoryForCurrentUser,
+} from './src/data/categoriesApi';
 
 const Tab = createBottomTabNavigator();
 const WorkoutStack = createNativeStackNavigator();
@@ -56,6 +63,7 @@ function WorkoutStackNavigator({
   onAddWorkout,
   onDeleteWorkout,
   onRenameWorkout,
+  onSetWorkoutCategories,
   onAddExercisesToWorkout,
   onCreateExercise,
   onDeleteExercise,
@@ -63,6 +71,7 @@ function WorkoutStackNavigator({
   onSetSuperset,
   onUpdateWeightExercise,
   onSetExerciseCategories,
+  onAddCategory,
 }) {
   return (
     /*stackOptions is a reused variable set above*/
@@ -91,6 +100,8 @@ function WorkoutStackNavigator({
             availableExercises={weightExercises}
             categories={categories}
             onRenameWorkout={onRenameWorkout}
+            onSetWorkoutCategories={onSetWorkoutCategories}
+            onAddCategory={onAddCategory}
             onCreateExercise={onCreateExercise}
             onAddExercisesToWorkout={onAddExercisesToWorkout}
             onDeleteExercise={onDeleteExercise}
@@ -106,6 +117,7 @@ function WorkoutStackNavigator({
             {...props}
             weightExercises={weightExercises}
             onSetExerciseCategories={onSetExerciseCategories}
+            onAddCategory={onAddCategory}
             categories={categories}
             onUpdateWeightExercise={onUpdateWeightExercise}
           />
@@ -124,6 +136,7 @@ function WeightsStackNavigator({
   onDeleteWeightExercise,
   onUpdateWeightExercise,
   onSetExerciseCategories,
+  onAddCategory,
 }) {
   return (
     <WeightsStack.Navigator screenOptions={stackOptions}>
@@ -145,6 +158,7 @@ function WeightsStackNavigator({
             {...props}
             weightExercises={weightExercises}
             onSetExerciseCategories={onSetExerciseCategories}
+            onAddCategory={onAddCategory}
             categories={categories}
             onUpdateWeightExercise={onUpdateWeightExercise}
           />
@@ -160,6 +174,9 @@ export default function App() {
   const [workouts, setWorkouts] = useState([]);
   const [weightExercises, setWeightExercises] = useState([]);
   const [categories, setCategories] = useState([]);
+  // Latest categories for handlers called right after a create (before the re-render)
+  const categoriesRef = useRef(categories);
+  categoriesRef.current = categories;
   const [supabaseTestStatus, setSupabaseTestStatus] = useState({
     phase: 'loading',
     message: 'Testing Supabase connection...',
@@ -324,6 +341,26 @@ export default function App() {
       });
     }
   }
+
+  const handleSetWorkoutCategories = async (workoutId, categoryIds) => {
+    // in app first, using the loaded categories for name/color
+    setWorkouts((ws) =>
+      ws.map((w) =>
+        w.workout_id === workoutId
+          ? { ...w, categories: categoriesRef.current.filter((c) => categoryIds.includes(c.category_id)) }
+          : w
+      )
+    );
+
+    try {
+      await setWorkoutCategories(workoutId, categoryIds);
+    } catch (error) {
+      setSupabaseTestStatus({
+        phase: 'error',
+        message: error instanceof Error ? error.message : 'Failed to update workout categories.',
+      });
+    }
+  };
 
   const handleAddExercisesToWorkout = async (workoutId, exerciseIds) => {
     if (exerciseIds.length === 0) {
@@ -557,7 +594,7 @@ export default function App() {
     setWeightExercises((currentExercises) =>
       currentExercises.map((exercise) =>
         exercise.exercise_id === exerciseId
-          ? { ...exercise, categories: categories.filter((c) => categoryIds.includes(c.category_id)) }
+          ? { ...exercise, categories: categoriesRef.current.filter((c) => categoryIds.includes(c.category_id)) }
           : exercise
       )
     );
@@ -568,6 +605,51 @@ export default function App() {
       setSupabaseTestStatus({
         phase: 'error',
         message: error instanceof Error ? error.message : 'Failed to update exercise categories.',
+      });
+    }
+  };
+
+  // Exercises and workouts keep their own copies of each category, so edits are applied there too.
+  // change(categoryList) returns the new list.
+  const updateCategoryCopies = (change) => {
+    setWeightExercises((current) =>
+      current.map((e) => ({ ...e, categories: change(e.categories ?? []) }))
+    );
+    setWorkouts((current) =>
+      current.map((w) => ({ ...w, categories: change(w.categories ?? []) }))
+    );
+  };
+
+  const sortByName = (list) => [...list].sort((a, b) => a.name.localeCompare(b.name));
+
+  // Waits for Supabase (needs the new id). Throws so the caller can show the error inline.
+  const handleAddCategory = async (name, color) => {
+    const created = await addCategoryForCurrentUser(name, color);
+    categoriesRef.current = sortByName([...categoriesRef.current, created]);
+    setCategories(categoriesRef.current);
+    return created;
+  };
+
+  // Waits for Supabase so a duplicate name never shows in the app. Throws like handleAddCategory.
+  const handleUpdateCategory = async (categoryId, updates) => {
+    const updated = await updateCategoryForCurrentUser(categoryId, updates);
+    const swap = (list) => list.map((c) => (c.category_id === categoryId ? updated : c));
+    setCategories((current) => sortByName(swap(current)));
+    updateCategoryCopies(swap);
+    return updated;
+  };
+
+  const handleDeleteCategory = async (categoryId) => {
+    const drop = (list) => list.filter((c) => c.category_id !== categoryId);
+    setCategories(drop);
+    updateCategoryCopies(drop);
+
+    try {
+      await deleteCategoryForCurrentUser(categoryId);
+    } catch (error) {
+      setSupabaseTestStatus({
+        phase: 'error',
+        message: error instanceof Error ? error.message : 'Failed to delete category.',
       });
     }
   };
@@ -662,7 +744,7 @@ export default function App() {
             options={{
               title: 'Workouts',
               tabBarIcon: ({ color, size }) => (
-                <MaterialCommunityIcons name="dumbbell" color={color} size={size} />
+                <Ionicons name="barbell-outline" color={color} size={size} />
               ),
             }}
           >
@@ -674,6 +756,7 @@ export default function App() {
                 onAddWorkout={handleAddWorkout}
                 onDeleteWorkout={handleDeleteWorkout}
                 onRenameWorkout={handleRenameWorkout}
+                onSetWorkoutCategories={handleSetWorkoutCategories}
                 onAddExercisesToWorkout={handleAddExercisesToWorkout}
                 onCreateExercise={handleCreateExercise}
                 onDeleteExercise={handleDeleteExercise}
@@ -681,6 +764,7 @@ export default function App() {
                 onSetSuperset={handleSetSuperset}
                 onUpdateWeightExercise={handleUpdateWeightExercise}
                 onSetExerciseCategories={handleSetExerciseCategories}
+                onAddCategory={handleAddCategory}
               />
             )}
           </Tab.Screen>
@@ -689,7 +773,7 @@ export default function App() {
             options={{
               title: 'Exercises',
               tabBarIcon: ({ color, size }) => (
-                <MaterialCommunityIcons name="weight-lifter" color={color} size={size} />
+                <Ionicons name="body-outline" color={color} size={size} />
               ),
             }}
           >
@@ -701,6 +785,7 @@ export default function App() {
                 onDeleteWeightExercise={handleDeleteWeightExercise}
                 onUpdateWeightExercise={handleUpdateWeightExercise}
                 onSetExerciseCategories={handleSetExerciseCategories}
+                onAddCategory={handleAddCategory}
               />
             )}
           </Tab.Screen>
@@ -710,7 +795,7 @@ export default function App() {
             options={{
               title: 'History',
               tabBarIcon: ({ color, size }) => (
-                <MaterialCommunityIcons name="history" color={color} size={size} />
+                <Ionicons name="time-outline" color={color} size={size} />
               ),
             }}
           >
@@ -727,14 +812,31 @@ export default function App() {
             options={{
               title: 'Account',
               tabBarIcon: ({ color, size }) => (
-                <MaterialCommunityIcons name="account-circle" color={color} size={size} />
+                <Ionicons name="person-circle-outline" color={color} size={size} />
               ),
             }}
           >
             {() => (
               <AccountStack.Navigator screenOptions={stackOptions}>
                 <AccountStack.Screen name="AccountHome" options={{ title: 'Account' }}>
-                  {() => <Account session={session} onLogout={() => supabase.auth.signOut()} />}
+                  {(props) => (
+                    <Account
+                      {...props}
+                      session={session}
+                      categories={categories}
+                      onLogout={() => supabase.auth.signOut()}
+                    />
+                  )}
+                </AccountStack.Screen>
+                <AccountStack.Screen name="Categories" options={{ title: 'Categories' }}>
+                  {() => (
+                    <Categories
+                      categories={categories}
+                      onAddCategory={handleAddCategory}
+                      onUpdateCategory={handleUpdateCategory}
+                      onDeleteCategory={handleDeleteCategory}
+                    />
+                  )}
                 </AccountStack.Screen>
               </AccountStack.Navigator>
             )}

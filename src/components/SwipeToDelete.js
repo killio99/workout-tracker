@@ -13,6 +13,8 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { Ionicons } from '@expo/vector-icons';
 
 const BUTTON_WIDTH = 96;
+const DIVIDER = 'rgba(0,0,0,0.2)'; // line on the row's edge, between it and the action
+const DIVIDER_WIDTH = 3;
 const FRICTION = 2; // row moves at half the finger's speed, so it feels heavy
 const FLING_VELOCITY = 1000; // finger px/s that counts as a fast swipe
 // ReduceMotion.Never: these slides follow your own swipe, so they always animate
@@ -38,6 +40,7 @@ let openRow = null; // the open row's x (shared values keep their identity)
 // pull past ~85% of the button width and let go; the row slides back and it runs. No confirm.
 export default function SwipeToDelete({
   title,
+  message, // optional body text for the confirm alert
   onDelete,
   confirm = true,
   onSwipeLeft,
@@ -74,7 +77,7 @@ export default function SwipeToDelete({
 
     Alert.alert(
       `Delete ${title}?`,
-      undefined,
+      message,
       [
         { text: 'Cancel', style: 'cancel', onPress: close },
         { text: 'Delete', style: 'destructive', onPress: onDelete },
@@ -166,7 +169,7 @@ export default function SwipeToDelete({
       {hasLeftAction ? (
         <Animated.View style={[styles.leftAction, leftActionStyle]} pointerEvents="none">
           <View style={styles.leftActionContent}>
-            <Ionicons name={swipeLeftIcon} size={22} color="#ffffff" />
+            <Ionicons name={swipeLeftIcon} size={18} color="#ffffff" />
             <Text style={styles.actionText}>{swipeLeftLabel}</Text>
           </View>
         </Animated.View>
@@ -179,7 +182,7 @@ export default function SwipeToDelete({
           accessibilityRole="button"
           accessibilityLabel={`Delete ${title}`}
         >
-          <Ionicons name="trash-outline" size={22} color="#ffffff" />
+          <Ionicons name="trash-outline" size={18} color="#ffffff" />
           <Text style={styles.actionText}>Delete</Text>
         </Pressable>
       </Animated.View>
@@ -192,6 +195,11 @@ export default function SwipeToDelete({
           accessibilityActions={accessibilityActions}
           onAccessibilityAction={handleAccessibilityAction}
         >
+          {/* lines just outside the row's edges: move with it, hidden (clipped) at rest */}
+          <View style={[styles.divider, styles.dividerLeft]} pointerEvents="none" />
+          {hasLeftAction ? (
+            <View style={[styles.divider, styles.dividerRight]} pointerEvents="none" />
+          ) : null}
           {children}
         </Animated.View>
       </GestureDetector>
@@ -239,10 +247,23 @@ const styles = StyleSheet.create({
   },
   actionText: {
     color: '#ffffff',
-    fontSize: 13,
+    fontSize: 11,
     fontWeight: '600',
   },
   row: {
     backgroundColor: '#ffffff',
+  },
+  divider: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    width: DIVIDER_WIDTH,
+    backgroundColor: DIVIDER,
+  },
+  dividerLeft: {
+    left: -DIVIDER_WIDTH,
+  },
+  dividerRight: {
+    right: -DIVIDER_WIDTH,
   },
 });
