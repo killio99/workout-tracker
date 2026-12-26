@@ -111,7 +111,7 @@ export default function WorkoutDetails({
 
   const supersetMetaById = supersetIds.reduce((meta, supersetId, index) => {
     meta[supersetId] = {
-      label: `S${index + 1}`,
+      label: String.fromCharCode(65 + index),
       color: SUPERSET_COLORS[index % SUPERSET_COLORS.length],
     };
     return meta;
@@ -243,7 +243,7 @@ export default function WorkoutDetails({
                 {isSupersetSelectionInvalid
                   ? 'Select exercises from only one existing superset at a time.'
                   : selectedExistingSupersetId
-                    ? `Select exercises to add to ${supersetMetaById[selectedExistingSupersetId]?.label ?? 'this superset'}.`
+                    ? `Select exercises to add to superset ${supersetMetaById[selectedExistingSupersetId]?.label ?? 'this superset'}.`
                     : 'Select 2 or more exercises to create a superset.'}
               </Text>
               <View style={styles.supersetBannerActions}>
@@ -280,32 +280,37 @@ export default function WorkoutDetails({
                 reordered.splice(toIndex, 0, moved);
                 onReorderWorkoutExercises(workoutId, reordered);
               }}
-              renderItem={({ item, onDragStart, onDragEnd, isActive }) => {
+              renderItem={({ 
+                  item, 
+                  index, 
+                  onDragStart, 
+                  onDragEnd, 
+                  isActive }) => {
                 const linkedExercise = availableExercises.find(
                   (exercise) => exercise.exercise_id === item.exercise_id
                 );
                 const exerciseCategories = linkedExercise?.categories ?? [];
-                const supersetMeta = item.superset_group_id
-                  ? supersetMetaById[item.superset_group_id] ?? null
-                  : null;
-                const isSupersetSelected = selectedSupersetExerciseIds.includes(item.workout_exercise_id);
+                //
+                const supersetMeta = item.superset_group_id ? supersetMetaById[item.superset_group_id] ?? null : null;
+                // gray timeline line joins every row: no line above the first, none below the last
+                const isFirst = index === 0;
+                const isLast = index === exercises.length - 1;
+                const isSupersetSelected =
+                  isSupersetSelectionMode && selectedSupersetExerciseIds.includes(item.workout_exercise_id);
 
                 return (
                   // swipe right to delete, asks to confirm (off while picking a superset or dragging)
                   <SwipeToDelete
                     title={item.name}
                     onDelete={() => onDeleteExercise(workoutId, item.workout_exercise_id)}
+                    // swipe left ungroups (only exercises in a superset)
+                    onSwipeLeft={supersetMeta ? () => handleRemoveFromSuperset(item) : undefined}
                     enabled={!isSupersetSelectionMode && !isActive}
                     style={styles.swipeContainer}
                   >
                   <Pressable
                     style={[
                       styles.itemRow,
-                      supersetMeta && {
-                        borderLeftWidth: 6,
-                        borderLeftColor: supersetMeta.color,
-                      },
-                      isSupersetSelectionMode && styles.itemRowSelectable,
                       isSupersetSelected && styles.itemRowSelectedForSuperset,
                       isActive && styles.itemRowActive,
                     ]}
@@ -320,58 +325,69 @@ export default function WorkoutDetails({
                       toggleSupersetSelection(item);
                     }}
                   >
-                    <View style={styles.itemTopRow}>
-                      <Pressable
-                        style={styles.itemInfoRow}
-                        delayLongPress={180}
-                        onLongPress={() => handleItemLongPress(onDragStart)}
-                        onPressOut={() => handleItemPressOut(onDragEnd)}
-                        onPress={() => {
-                          if (isSupersetSelectionMode) {
-                            toggleSupersetSelection(item);
-                            return;
-                          }
+                    <View style={styles.iconColumn}>
+                        {/* gray timeline line through every row */}
+                        {!isFirst ? <View style={[styles.line, styles.lineTop]} /> : null}
+                        {!isLast ? <View style={[styles.line, styles.lineBottom]} /> : null}
 
-                          if (shouldSkipTap()) {
-                            return;
-                          }
-
-                          if (!item.exercise_id) {
-                            return;
-                          }
-
-                          navigation.navigate('ExerciseDetails', {
-                            exerciseId: item.exercise_id,
-                            title: item.name,
-                          });
-                        }}
-                      >
-                        <Text style={styles.itemText}>
-                          {item.name}
-                        </Text>
-                        <CategoryPills categories={exerciseCategories} />
-                      </Pressable>
-                      {supersetMeta ? (
-                        <Pressable
-                          style={styles.supersetRemoveButton}
-                          onPress={() => {
-                            if (isSupersetSelectionMode) {
-                              toggleSupersetSelection(item);
-                              return;
-                            }
-
-                            handleRemoveFromSuperset(item);
-                          }}
+                        {/* ring: orange + check when picked for a superset, else the superset colour (gray if none) */}
+                        <View
+                          style={[
+                            styles.iconRing,
+                            { borderColor: isSupersetSelected ? '#f97316' : supersetMeta?.color ?? '#d1d5db' },
+                          ]}
                         >
-                          <Text style={styles.supersetRemoveButtonText}>Ungroup</Text>
-                        </Pressable>
-                      ) : null}
+                          <Ionicons
+                            name={isSupersetSelected ? 'checkmark' : 'barbell-outline'}
+                            size={22}
+                            color={isSupersetSelected ? '#f97316' : '#374151'}
+                          />
+                          {supersetMeta ? (
+                            <View style={[styles.badge, { backgroundColor: supersetMeta.color }]}>
+                              <Text style={styles.badgeText}>{supersetMeta.label}</Text>
+                            </View>
+                          ) : null}
+                        </View>
                     </View>
-                    <View style={styles.metricsRow}>
+
+                    <Pressable
+                      style={styles.itemInfo}
+                      delayLongPress={180}
+                      onLongPress={() => handleItemLongPress(onDragStart)}
+                      onPressOut={() => handleItemPressOut(onDragEnd)}
+                      onPress={() => {
+                        if (isSupersetSelectionMode) {
+                          toggleSupersetSelection(item);
+                          return;
+                        }
+
+                        if (shouldSkipTap()) {
+                          return;
+                        }
+
+                        if (!item.exercise_id) {
+                          return;
+                        }
+
+                        navigation.navigate('ExerciseDetails', {
+                          exerciseId: item.exercise_id,
+                          title: item.name,
+                        });
+                      }}
+                    >
+                      <Text style={styles.itemText} numberOfLines={1}>
+                        {item.name}
+                      </Text>
                       <Text style={styles.metricsText}>
                         {linkedExercise?.sets || 'N/A'} x {linkedExercise?.reps || 'N/A'}  - {linkedExercise?.weight_lb || 'N/A'}lb
                       </Text>
+                    </Pressable>
+
+                    {/* categories on the right; capped so long names keep room */}
+                    <View style={styles.pillsColumn}>
+                      <CategoryPills categories={exerciseCategories} stacked />
                     </View>
+
                   </Pressable>
                   </SwipeToDelete>
                 );
@@ -407,7 +423,7 @@ export const styles = StyleSheet.create({
   },
   container: {
     flex: 1,
-    backgroundColor: '#f4f4f5',
+    backgroundColor: '#ffffff',
     paddingHorizontal: 16,
     paddingTop: 20,
   },
@@ -499,31 +515,70 @@ export const styles = StyleSheet.create({
     paddingBottom: 24,
   },
   itemRow: {
-    backgroundColor: '#ffffff',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  swipeContainer: {
-    marginBottom: 4, // spacing between cards lives on the swipe wrapper
-  },
-  itemRowSelectable: {
-    borderColor: '#cbd5e1',
-  },
-  itemRowSelectedForSuperset: {
-    backgroundColor: '#fff7ed',
-    borderColor: '#f97316',
-  },
-  itemRowActive: {
-    opacity: 0.9,
-    borderColor: '#d1d5db',
-  },
-  itemTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'flex-start',
+    gap: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  iconColumn: {
+    width: 48,
+    alignSelf: 'stretch', // full row height so lines can reach the edges
+    alignItems: 'center',
+    justifyContent: 'flex-start', // icon at the top, so the text sits lower than it
+  },
+  line: {
+    position: 'absolute',
+    width: 2,
+    backgroundColor: '#d1d5db',
+  },
+  lineTop: { top: -10, bottom: '50%' },    // -10 = row paddingVertical, reaches the row above
+  lineBottom: { top: '50%', bottom: -10 },
+  iconRing: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#ffffff',
+  },
+  badge: {
+    position: 'absolute', // sits on the ring's top-right edge
+    top: -5,
+    right: -7,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: {
+    color: '#ffffff',
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  itemInfo: {
+    flex: 1,
+    gap: 4,
+    marginTop: 6, // text sits a little lower than the icon
+  },
+  pillsColumn: {
+    flexShrink: 0, // pills keep their size; the name truncates instead
+  },
+  swipeContainer: {
+    marginBottom: 0, // rows sit flush, like a list
+  },
+  itemRowSelectedForSuperset: {
+    backgroundColor: '#fff7ed', // light orange
+  },
+  itemRowActive: {
+    backgroundColor: '#ffffff', // lifted row floats above the line
+    shadowColor: '#000',
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 4,
   },
   supersetRow: {
     flexDirection: 'row',
@@ -569,37 +624,14 @@ export const styles = StyleSheet.create({
   supersetSelectionIndicatorTextActive: {
     color: '#ffffff',
   },
-  supersetRemoveButton: {
-    backgroundColor: '#e5e7eb',
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  supersetRemoveButtonText: {
-    color: '#111827',
-    fontSize: 10,
-    fontWeight: '600',
-  },
-  itemInfoRow: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginRight: 8,
-  },
   itemText: {
-    flex: 1,
-    fontSize: 14,
+    fontSize: 13,
     color: '#111827',
-  },
-  metricsRow: {
-    flexDirection: 'row',
-    gap: 8,
   },
   
   metricsText: {
     /*Grayer, smaller text */
-    fontSize: 12,
+    fontSize: 11,
     color: '#555555'
   },
   categoryPill: {
