@@ -28,16 +28,18 @@ const SLIDE = {
 let openRow = null; // the open row's x (shared values keep their identity)
 
 // Swipe a row right to delete it (only starts on the left half):
-// - long (past 45%) or fast swipe: the row slides off, then asks to confirm
+// - long (past 45%) or fast swipe: the row slides off, then deletes
 // - past 25%: springs open to a Delete button
 // - otherwise: slides closed
-// Every delete goes through the confirm alert; Cancel slides the row back.
+// With confirm (default) deletes ask first and Cancel slides the row back;
+// confirm={false} deletes straight away (e.g. exercises inside a workout).
 //
 // Optional swipe left (pass onSwipeLeft, e.g. ungroup a superset): starts anywhere,
 // pull past ~85% of the button width and let go; the row slides back and it runs. No confirm.
 export default function SwipeToDelete({
   title,
   onDelete,
+  confirm = true,
   onSwipeLeft,
   swipeLeftLabel = 'Ungroup',
   swipeLeftIcon = 'unlink-outline',
@@ -65,9 +67,14 @@ export default function SwipeToDelete({
   };
 
   const confirmDelete = () => {
+    if (!confirm) {
+      onDelete();
+      return;
+    }
+
     Alert.alert(
       `Delete ${title}?`,
-      "This can't be undone.",
+      undefined,
       [
         { text: 'Cancel', style: 'cancel', onPress: close },
         { text: 'Delete', style: 'destructive', onPress: onDelete },

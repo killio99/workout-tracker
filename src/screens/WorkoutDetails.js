@@ -134,6 +134,15 @@ export default function WorkoutDetails({
 
   const isSupersetSelectionInvalid = selectedExistingSupersetIds.length > 1;
 
+  // bottom bar: enabled with 2+ picked from at most one existing superset
+  const selectedCount = selectedSupersetExerciseIds.length;
+  const canApplySuperset = !isSupersetSelectionInvalid && selectedCount >= 2;
+  const supersetBarAction = selectedExistingSupersetId
+    ? `Add to ${supersetMetaById[selectedExistingSupersetId]?.label ?? 'superset'}`
+    : 'Create superset';
+  const supersetBarLabel =
+    selectedCount > 0 ? `${supersetBarAction} (${selectedCount})` : supersetBarAction;
+
   const toggleSupersetSelection = (item) => {
     setSelectedSupersetExerciseIds((currentIds) => {
       if (currentIds.includes(item.workout_exercise_id)) {
@@ -189,10 +198,8 @@ export default function WorkoutDetails({
             returnKeyType="done"
           />
           <Pressable
-            style={[
-              styles.supersetToolbarButton,
-              isSupersetSelectionMode && styles.supersetToolbarButtonActive,
-            ]}
+            style={styles.supersetToolbarButton}
+            hitSlop={10}
             onPress={() => {
               if (isSupersetSelectionMode) {
                 clearSupersetSelection();
@@ -203,7 +210,7 @@ export default function WorkoutDetails({
             }}
           >
             <Text style={styles.supersetToolbarButtonText}>
-              {isSupersetSelectionMode ? 'Cancel superset' : 'New superset'}
+              {isSupersetSelectionMode ? 'Cancel' : 'Superset'}
             </Text>
           </Pressable>
         </View>
@@ -246,24 +253,6 @@ export default function WorkoutDetails({
                     ? `Select exercises to add to superset ${supersetMetaById[selectedExistingSupersetId]?.label ?? 'this superset'}.`
                     : 'Select 2 or more exercises to create a superset.'}
               </Text>
-              <View style={styles.supersetBannerActions}>
-                <Text style={styles.supersetSelectionCount}>
-                  {selectedSupersetExerciseIds.length} selected
-                </Text>
-                <Pressable
-                  style={[
-                    styles.supersetBannerButton,
-                    (isSupersetSelectionInvalid || selectedSupersetExerciseIds.length < 2) &&
-                      styles.supersetBannerButtonDisabled,
-                  ]}
-                  onPress={handleApplySupersetSelection}
-                  disabled={isSupersetSelectionInvalid || selectedSupersetExerciseIds.length < 2}
-                >
-                  <Text style={styles.supersetBannerButtonText}>
-                    {selectedExistingSupersetId ? 'Apply' : 'Create'}
-                  </Text>
-                </Pressable>
-              </View>
             </View>
           ) : null}
 
@@ -303,6 +292,7 @@ export default function WorkoutDetails({
                   <SwipeToDelete
                     title={item.name}
                     onDelete={() => onDeleteExercise(workoutId, item.workout_exercise_id)}
+                    confirm={false} // removing from a workout is easy to redo, no alert
                     // swipe left ungroups (only exercises in a superset)
                     onSwipeLeft={supersetMeta ? () => handleRemoveFromSuperset(item) : undefined}
                     enabled={!isSupersetSelectionMode && !isActive}
@@ -317,12 +307,21 @@ export default function WorkoutDetails({
                     delayLongPress={180}
                     onLongPress={() => handleItemLongPress(onDragStart)}
                     onPressOut={() => handleItemPressOut(onDragEnd)}
+                    // the whole row is the tap target: select in superset mode, else open the exercise
                     onPress={() => {
-                      if (!isSupersetSelectionMode) {
+                      if (isSupersetSelectionMode) {
+                        toggleSupersetSelection(item);
                         return;
                       }
 
-                      toggleSupersetSelection(item);
+                      if (shouldSkipTap() || !item.exercise_id) {
+                        return;
+                      }
+
+                      navigation.navigate('ExerciseDetails', {
+                        exerciseId: item.exercise_id,
+                        title: item.name,
+                      });
                     }}
                   >
                     <View style={styles.iconColumn}>
@@ -350,38 +349,14 @@ export default function WorkoutDetails({
                         </View>
                     </View>
 
-                    <Pressable
-                      style={styles.itemInfo}
-                      delayLongPress={180}
-                      onLongPress={() => handleItemLongPress(onDragStart)}
-                      onPressOut={() => handleItemPressOut(onDragEnd)}
-                      onPress={() => {
-                        if (isSupersetSelectionMode) {
-                          toggleSupersetSelection(item);
-                          return;
-                        }
-
-                        if (shouldSkipTap()) {
-                          return;
-                        }
-
-                        if (!item.exercise_id) {
-                          return;
-                        }
-
-                        navigation.navigate('ExerciseDetails', {
-                          exerciseId: item.exercise_id,
-                          title: item.name,
-                        });
-                      }}
-                    >
+                    <View style={styles.itemInfo}>
                       <Text style={styles.itemText} numberOfLines={1}>
                         {item.name}
                       </Text>
                       <Text style={styles.metricsText}>
                         {linkedExercise?.sets || 'N/A'} x {linkedExercise?.reps || 'N/A'}  - {linkedExercise?.weight_lb || 'N/A'}lb
                       </Text>
-                    </Pressable>
+                    </View>
 
                     {/* categories on the right; capped so long names keep room */}
                     <View style={styles.pillsColumn}>
@@ -400,10 +375,25 @@ export default function WorkoutDetails({
         </>
       )}
 
-        {/* floating + opens the Add exercises sheet */}
-        <Pressable style={styles.addExercisesButton} onPress={() => setIsPickerOpen(true)}>
-          <Ionicons name="add" size={28} color="#fff" />
-        </Pressable>
+        {/* floating + opens the Add exercises sheet (the superset bar takes its place in superset mode) */}
+        {!isSupersetSelectionMode ? (
+          <Pressable style={styles.addExercisesButton} onPress={() => setIsPickerOpen(true)}>
+            <Ionicons name="add" size={28} color="#fff" />
+          </Pressable>
+        ) : null}
+
+        {/* superset mode: one big thumb-reach button to create / add to the superset */}
+        {isSupersetSelectionMode ? (
+          <Pressable
+            style={[styles.supersetBar, !canApplySuperset && styles.supersetBarDisabled]}
+            onPress={handleApplySupersetSelection}
+            disabled={!canApplySuperset}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !canApplySuperset }}
+          >
+            <Text style={styles.supersetBarText}>{supersetBarLabel}</Text>
+          </Pressable>
+        ) : null}
       </View>
     </TouchableWithoutFeedback>
   );
@@ -421,17 +411,37 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  supersetBar: {
+    position: 'absolute', // same spot as the floating +, but full width
+    left: 16,
+    right: 16,
+    bottom: 20,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: '#f97316',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  supersetBarDisabled: {
+    opacity: 0.4,
+  },
+  supersetBarText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
   container: {
     flex: 1,
     backgroundColor: '#ffffff',
     paddingHorizontal: 16,
-    paddingTop: 20,
+    paddingTop: 4,
   },
   header: {
-    display: 'flex',
     flexDirection: 'row',
     justifyContent: 'space-between',
-    margin: 6,
+    alignItems: 'center', // button lines up with the title
+    marginHorizontal: 6,
+    marginBottom: 6,
   },
   title: {
     fontSize: 28,
@@ -439,27 +449,18 @@ export const styles = StyleSheet.create({
     color: '#111827',
   },
   supersetToolbarButton: {
-    display: 'flex',
-    justifyContent: 'center',
-    height: 45,
-    backgroundColor: '#111827',
-    borderRadius: 10,
+    backgroundColor: '#fff7ed', // light orange tint
+    borderRadius: 999,
     paddingHorizontal: 14,
-  },
-  supersetToolbarButtonActive: {
-    backgroundColor: '#2563eb',
+    paddingVertical: 8,
   },
   supersetToolbarButtonText: {
-    color: '#ffffff',
+    color: '#f97316',
+    fontSize: 15,
     fontWeight: '600',
   },
   helperText: {
     color: '#6b7280',
-    marginBottom: 10,
-  },
-  supersetToolbar: {
-    flexDirection: 'row',
-    justifyContent: 'flex-start',
     marginBottom: 10,
   },
   supersetBanner: {
@@ -475,44 +476,15 @@ export const styles = StyleSheet.create({
   supersetBannerText: {
     flex: 1,
     color: '#1f2937',
-    fontWeight: '600',
-    marginRight: 8,
-  },
-  supersetBannerActions: {
-    alignItems: 'flex-end',
-    gap: 8,
-  },
-  supersetSelectionCount: {
-    color: '#6b7280',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  supersetBannerButton: {
-    borderWidth: 1,
-    borderColor: '#c2410c',
-    backgroundColor: '#ffffff',
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  supersetBannerButtonDisabled: {
-    opacity: 0.45,
-  },
-  supersetBannerButtonText: {
-    color: '#c2410c',
-    fontWeight: '600',
-    fontSize: 12,
+    fontSize: 13,
+    fontWeight: '500',
   },
   workoutListZone: {
-    flex: 1,
+    flex: 1, // runs right down to the tab bar
     minHeight: 280,
-    borderWidth: 1,
-    borderColor: 'transparent',
-    borderRadius: 10,
-    marginBottom: 8,
   },
   listContent: {
-    paddingBottom: 24,
+    paddingBottom: 96, // last row can scroll above the floating + / superset bar
   },
   itemRow: {
     flexDirection: 'row',
