@@ -34,7 +34,7 @@ let openRow = null; // the open row's x (shared values keep their identity)
 // Every delete goes through the confirm alert; Cancel slides the row back.
 //
 // Optional swipe left (pass onSwipeLeft, e.g. ungroup a superset): starts anywhere,
-// pull past ~60% of the button width and let go; the row slides back and it runs. No confirm.
+// pull past ~85% of the button width and let go; the row slides back and it runs. No confirm.
 export default function SwipeToDelete({
   title,
   onDelete,
@@ -99,7 +99,7 @@ export default function SwipeToDelete({
       const isFling = e.velocityX > FLING_VELOCITY;
       if (x.value < 0) {
         // left swipe: far enough or a fast flick runs the action; always slides back
-        const triggered = x.value < -BUTTON_WIDTH * 0.6 || e.velocityX < -FLING_VELOCITY;
+        const triggered = x.value < -BUTTON_WIDTH * 0.85 || e.velocityX < -FLING_VELOCITY;
         x.value = withTiming(0, SLIDE);
         if (triggered && hasLeftAction) scheduleOnRN(onSwipeLeft);
       } else if (x.value > width * 0.45 || (isFling && x.value > 10)) {
