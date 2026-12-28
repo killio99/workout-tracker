@@ -1,0 +1,151 @@
+import { useState } from 'react';
+import {
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import AnimatedPressable from '../components/AnimatedPressable';
+
+const Pressable = AnimatedPressable;
+
+export default function Register({ onRegister, message }) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [passwordConf, setPasswordConf] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [localError, setLocalError] = useState('');
+
+  const handleSubmit = async () => {
+    // errors within this file, message is erros from the DB
+    setLocalError('');
+
+    if (!email.trim() || !password || !passwordConf) {
+      setLocalError('Enter email and password.');
+      return;
+    }
+
+    if (!password !== !passwordConf){
+      setLocalError('Passwords do not match.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const result = await onRegister(email.trim(), password);
+      if (typeof result === 'string' && result) {
+        setLocalError(result);
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.card}>
+        <Text style={styles.title}>Register</Text>
+
+        <TextInput
+          style={styles.input}
+          placeholder="Email"
+          autoCapitalize="none"
+          keyboardType="email-address"
+          value={email}
+          onChangeText={setEmail}
+        />
+
+        <TextInput
+          style={styles.input}
+          placeholder="Password"
+          secureTextEntry
+          value={password}
+          onChangeText={setPassword}
+        />
+
+        <TextInput
+          style={styles.input}
+          placeholder="Confirm Password"
+          secureTextEntry
+          value={passwordConf}
+          onChangeText={setPasswordConf}
+        />
+
+        <Pressable
+          style={[styles.button, isSubmitting && styles.buttonDisabled]}
+          onPress={handleSubmit}
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? (
+            <ActivityIndicator color="#ffffff" />
+          ) : (
+            <Text style={styles.buttonText}>Register Account</Text>
+          )}
+        </Pressable>
+
+        {localError ? <Text style={styles.errorText}>{localError}</Text> : null}
+        {message ? <Text style={styles.helperText}>{message}</Text> : null}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#f4f4f5',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+    paddingTop: 60,
+  },
+  card: {
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    padding: 16,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#111827',
+    marginBottom: 6,
+  },
+  subtitle: {
+    color: '#6b7280',
+    marginBottom: 14,
+  },
+  input: {
+    backgroundColor: '#ffffff',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: '#d1d5db',
+    marginBottom: 10,
+  },
+  button: {
+    backgroundColor: '#f97316',
+    borderRadius: 10,
+    paddingVertical: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  buttonDisabled: {
+    opacity: 0.7,
+  },
+  buttonText: {
+    color: '#ffffff',
+    fontWeight: '700',
+  },
+  errorText: {
+    color: '#b91c1c',
+    marginTop: 10,
+    fontWeight: '600',
+  },
+  helperText: {
+    color: '#6b7280',
+    marginTop: 10,
+  },
+});

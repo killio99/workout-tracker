@@ -14,7 +14,7 @@ export default function StatusBanner({ status }) {
     return () => clearTimeout(timer);
   }, [status.phase, status.message]);
 
-  if (!isVisible) {
+  if (!isVisible || !status.message) {
     return null;
   }
 

@@ -10,7 +10,7 @@ import AnimatedPressable from '../components/AnimatedPressable';
 
 const Pressable = AnimatedPressable;
 
-export default function SignIn({ onSignIn, message }) {
+export default function SignIn({ onSignIn, message, navigation }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -70,6 +70,14 @@ export default function SignIn({ onSignIn, message }) {
           )}
         </Pressable>
 
+        <Pressable
+          style={[styles.button, styles.secondButton, isSubmitting && styles.buttonDisabled]}
+          onPress={() => navigation.navigate('Register')}
+          disabled={isSubmitting}
+        >
+          <Text style={styles.buttonText}>Register An Account</Text>
+        </Pressable>
+
         {localError ? <Text style={styles.errorText}>{localError}</Text> : null}
         {message ? <Text style={styles.helperText}>{message}</Text> : null}
       </View>
@@ -117,6 +125,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  secondButton: {
+    marginTop: 10,
   },
   buttonDisabled: {
     opacity: 0.7,

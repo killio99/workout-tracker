@@ -13,6 +13,7 @@ import History from './src/screens/History';
 import Account from './src/screens/Account';
 import Categories from './src/screens/Categories';
 import SignIn from './src/screens/SignIn';
+import Register from './src/screens/Register';
 import StatusBanner from './src/components/StatusBanner';
 import { supabase } from './src/lib/supabase';
 import {
@@ -45,6 +46,7 @@ const WorkoutStack = createNativeStackNavigator();
 const WeightsStack = createNativeStackNavigator();
 const HistoryStack = createNativeStackNavigator();
 const AccountStack = createNativeStackNavigator();
+const AuthStack = createNativeStackNavigator();
 
 // Shared options for every stack navigator
 const stackOptions = {
@@ -230,10 +232,7 @@ export default function App() {
       setWorkouts([]);
       setWeightExercises([]);
       setCategories([]);
-      setSupabaseTestStatus({
-        phase: 'error',
-        message: 'Sign in to load data.',
-      });
+      setSupabaseTestStatus({ phase: 'idle', message: '' });
       return;
     }
 
@@ -274,6 +273,19 @@ export default function App() {
 
   const handleSignIn = async (email, password) => {
     const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    if (error) {
+      return error.message;
+    }
+
+    return '';
+  };
+
+  const handleRegister = async (email, password) => {
+    const { error } = await supabase.auth.signUp({
       email,
       password,
     });
@@ -702,148 +714,156 @@ export default function App() {
     );
   }
 
-  if (!session) {
-    return <SignIn onSignIn={handleSignIn} message={supabaseTestStatus.message} />;
-  }
+ 
 
   return (
     // needed once at the root for swipe gestures (react-native-gesture-handler)
     <GestureHandlerRootView style={styles.root}>
       <NavigationContainer>
-        <Tab.Navigator
-          screenOptions={{
-            headerShown: false,
-            tabBarActiveTintColor: '#ea580c',
-            tabBarInactiveTintColor: '#9ca3af',
-            tabBarLabelStyle: {
-              fontSize: 12,
-              fontWeight: '700',
-              textTransform: 'none',
-            },
-            tabBarItemStyle: {
-              overflow: 'hidden',
-            },
-            tabBarStyle: {
-              height: 72,
-              paddingTop: 8,
-              paddingBottom: 10,
-              paddingHorizontal: 8,
-              backgroundColor: '#ffffff',
-              borderTopColor: '#ea580c',
-              borderTopWidth: 1,
-              elevation: 8,
-              shadowColor: '#000000',
-              shadowOpacity: 0.15,
-              shadowOffset: { width: 0, height: -2 },
-              shadowRadius: 8,
-            },
-          }}
-        >
-          <Tab.Screen
-            name="Workouts"
-            options={{
-              title: 'Workouts',
-              tabBarIcon: ({ color, size }) => (
-                <Ionicons name="barbell-outline" color={color} size={size} />
-              ),
+        {session ? (
+          <Tab.Navigator
+            screenOptions={{
+              headerShown: false,
+              tabBarActiveTintColor: '#ea580c',
+              tabBarInactiveTintColor: '#9ca3af',
+              tabBarLabelStyle: {
+                fontSize: 12,
+                fontWeight: '700',
+                textTransform: 'none',
+              },
+              tabBarItemStyle: {
+                overflow: 'hidden',
+              },
+              tabBarStyle: {
+                height: 72,
+                paddingTop: 8,
+                paddingBottom: 10,
+                paddingHorizontal: 8,
+                backgroundColor: '#ffffff',
+                borderTopColor: '#ea580c',
+                borderTopWidth: 1,
+                elevation: 8,
+                shadowColor: '#000000',
+                shadowOpacity: 0.15,
+                shadowOffset: { width: 0, height: -2 },
+                shadowRadius: 8,
+              },
             }}
           >
-            {() => (
-              <WorkoutStackNavigator
-                workouts={workouts}
-                weightExercises={weightExercises}
-                categories={categories}
-                onAddWorkout={handleAddWorkout}
-                onDeleteWorkout={handleDeleteWorkout}
-                onRenameWorkout={handleRenameWorkout}
-                onSetWorkoutCategories={handleSetWorkoutCategories}
-                onAddExercisesToWorkout={handleAddExercisesToWorkout}
-                onCreateExercise={handleCreateExercise}
-                onDeleteExercise={handleDeleteExercise}
-                onReorderWorkoutExercises={handleReorderWorkoutExercises}
-                onSetSuperset={handleSetSuperset}
-                onUpdateWeightExercise={handleUpdateWeightExercise}
-                onSetExerciseCategories={handleSetExerciseCategories}
-                onAddCategory={handleAddCategory}
-              />
-            )}
-          </Tab.Screen>
-          <Tab.Screen
-            name="Exercises"
-            options={{
-              title: 'Exercises',
-              tabBarIcon: ({ color, size }) => (
-                <Ionicons name="body-outline" color={color} size={size} />
-              ),
-            }}
-          >
-            {() => (
-              <WeightsStackNavigator
-                weightExercises={weightExercises}
-                categories={categories}
-                onCreateExercise={handleCreateExercise}
-                onDeleteWeightExercise={handleDeleteWeightExercise}
-                onUpdateWeightExercise={handleUpdateWeightExercise}
-                onSetExerciseCategories={handleSetExerciseCategories}
-                onAddCategory={handleAddCategory}
-              />
-            )}
-          </Tab.Screen>
-          {/* Every tab is wrapped in a native stack so all headers are the same native header (tab headers are off above) */}
-          <Tab.Screen
-            name="History"
-            options={{
-              title: 'History',
-              tabBarIcon: ({ color, size }) => (
-                <Ionicons name="time-outline" color={color} size={size} />
-              ),
-            }}
-          >
-            {() => (
-              <HistoryStack.Navigator screenOptions={stackOptions}>
-                <HistoryStack.Screen name="HistoryHome" options={{ title: 'History' }}>
-                  {() => <History />}
-                </HistoryStack.Screen>
-              </HistoryStack.Navigator>
-            )}
-          </Tab.Screen>
-          <Tab.Screen
-            name="Account"
-            options={{
-              title: 'Account',
-              tabBarIcon: ({ color, size }) => (
-                <Ionicons name="person-circle-outline" color={color} size={size} />
-              ),
-            }}
-          >
-            {() => (
-              <AccountStack.Navigator screenOptions={stackOptions}>
-                <AccountStack.Screen name="AccountHome" options={{ title: 'Account' }}>
-                  {(props) => (
-                    <Account
-                      {...props}
-                      session={session}
-                      categories={categories}
-                      onLogout={() => supabase.auth.signOut()}
-                    />
-                  )}
-                </AccountStack.Screen>
-                <AccountStack.Screen name="Categories" options={{ title: 'Categories' }}>
-                  {() => (
-                    <Categories
-                      categories={categories}
-                      onAddCategory={handleAddCategory}
-                      onUpdateCategory={handleUpdateCategory}
-                      onDeleteCategory={handleDeleteCategory}
-                    />
-                  )}
-                </AccountStack.Screen>
-              </AccountStack.Navigator>
-            )}
-          </Tab.Screen>
-        </Tab.Navigator>
+            <Tab.Screen
+              name="Workouts"
+              options={{
+                title: 'Workouts',
+                tabBarIcon: ({ color, size }) => (
+                  <Ionicons name="barbell-outline" color={color} size={size} />
+                ),
+              }}
+            >
+              {() => (
+                <WorkoutStackNavigator
+                  workouts={workouts}
+                  weightExercises={weightExercises}
+                  categories={categories}
+                  onAddWorkout={handleAddWorkout}
+                  onDeleteWorkout={handleDeleteWorkout}
+                  onRenameWorkout={handleRenameWorkout}
+                  onSetWorkoutCategories={handleSetWorkoutCategories}
+                  onAddExercisesToWorkout={handleAddExercisesToWorkout}
+                  onCreateExercise={handleCreateExercise}
+                  onDeleteExercise={handleDeleteExercise}
+                  onReorderWorkoutExercises={handleReorderWorkoutExercises}
+                  onSetSuperset={handleSetSuperset}
+                  onUpdateWeightExercise={handleUpdateWeightExercise}
+                  onSetExerciseCategories={handleSetExerciseCategories}
+                  onAddCategory={handleAddCategory}
+                />
+              )}
+            </Tab.Screen>
+            <Tab.Screen
+              name="Exercises"
+              options={{
+                title: 'Exercises',
+                tabBarIcon: ({ color, size }) => (
+                  <Ionicons name="body-outline" color={color} size={size} />
+                ),
+              }}
+            >
+              {() => (
+                <WeightsStackNavigator
+                  weightExercises={weightExercises}
+                  categories={categories}
+                  onCreateExercise={handleCreateExercise}
+                  onDeleteWeightExercise={handleDeleteWeightExercise}
+                  onUpdateWeightExercise={handleUpdateWeightExercise}
+                  onSetExerciseCategories={handleSetExerciseCategories}
+                  onAddCategory={handleAddCategory}
+                />
+              )}
+            </Tab.Screen>
+            {/* Every tab is wrapped in a native stack so all headers are the same native header (tab headers are off above) */}
+            <Tab.Screen
+              name="History"
+              options={{
+                title: 'History',
+                tabBarIcon: ({ color, size }) => (
+                  <Ionicons name="time-outline" color={color} size={size} />
+                ),
+              }}
+            >
+              {() => (
+                <HistoryStack.Navigator screenOptions={stackOptions}>
+                  <HistoryStack.Screen name="HistoryHome" options={{ title: 'History' }}>
+                    {() => <History />}
+                  </HistoryStack.Screen>
+                </HistoryStack.Navigator>
+              )}
+            </Tab.Screen>
+            <Tab.Screen
+              name="Account"
+              options={{
+                title: 'Account',
+                tabBarIcon: ({ color, size }) => (
+                  <Ionicons name="person-circle-outline" color={color} size={size} />
+                ),
+              }}
+            >
+              {() => (
+                <AccountStack.Navigator screenOptions={stackOptions}>
+                  <AccountStack.Screen name="AccountHome" options={{ title: 'Account' }}>
+                    {(props) => (
+                      <Account
+                        {...props}
+                        session={session}
+                        categories={categories}
+                        onLogout={() => supabase.auth.signOut()}
+                      />
+                    )}
+                  </AccountStack.Screen>
+                  <AccountStack.Screen name="Categories" options={{ title: 'Categories' }}>
+                    {() => (
+                      <Categories
+                        categories={categories}
+                        onAddCategory={handleAddCategory}
+                        onUpdateCategory={handleUpdateCategory}
+                        onDeleteCategory={handleDeleteCategory}
+                      />
+                    )}
+                  </AccountStack.Screen>
+                </AccountStack.Navigator>
+              )}
+            </Tab.Screen>
+          </Tab.Navigator>
+        ) : (
+            <AuthStack.Navigator screenOptions={{ headerShown: false }}>
+              <AuthStack.Screen name="SignIn">
+                {(props) => <SignIn {...props} onSignIn={handleSignIn} message={supabaseTestStatus.message} />}
+              </AuthStack.Screen>
+              <AuthStack.Screen name="Register">
+                {(props) => <Register {...props} onRegister={handleRegister} message={supabaseTestStatus.message} />}
+              </AuthStack.Screen>
+            </AuthStack.Navigator>
+        )}
       </NavigationContainer>
-
       <StatusBanner status={supabaseTestStatus} />
     </GestureHandlerRootView>
   );

@@ -20,6 +20,12 @@ sequenceDiagram
 - **Optimistic (UI updates first):** reorder, edit exercise, set categories. Not rolled back if the save fails.
 - **Everything else** waits for Supabase, then updates state.
 
+## Sign in and sign up
+
+- `handleSignIn` / `handleRegister` in `App.js` call Supabase Auth. When `session` changes, the navigator swaps between the auth stack and the tabs.
+- Password rules (length, characters) are set in Supabase: Authentication → Sign In / Providers → Email.
+- The app only checks for empty fields; Supabase's `error.message` is shown on the screen.
+
 ## Exercise positions in a workout
 
 - `position` only sets the order; gaps are fine (the list is sorted by it).
