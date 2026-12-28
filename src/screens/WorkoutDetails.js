@@ -180,7 +180,7 @@ export default function WorkoutDetails({
   };
 
   return (
-    <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+    <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
       <View style={styles.container}>
         <View style={styles.header}>
           <TextInput
@@ -399,8 +399,6 @@ export default function WorkoutDetails({
             style={[styles.supersetBar, !canApplySuperset && styles.supersetBarDisabled]}
             onPress={handleApplySupersetSelection}
             disabled={!canApplySuperset}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !canApplySuperset }}
           >
             <Text style={styles.supersetBarText}>{supersetBarLabel}</Text>
           </Pressable>

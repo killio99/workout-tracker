@@ -74,7 +74,6 @@ export default function ExerciseDetails({
           onChangeText={(text) => setDraft('name', text)}
           onEndEditing={() => commitDraft('name')}
           returnKeyType="done"
-          accessibilityLabel="Exercise name"
         />
         <Text style={styles.summary}>{summary}</Text>
       </View>
@@ -85,8 +84,6 @@ export default function ExerciseDetails({
         <Pressable
           style={[styles.stepButton, styles.stepDown]}
           onPress={() => stepWeight(-WEIGHT_STEP)}
-          accessibilityRole="button"
-          accessibilityLabel={`Minus ${WEIGHT_STEP} pounds`}
         >
           <Text style={styles.stepDownText}>−{WEIGHT_STEP}</Text>
         </Pressable>
@@ -98,15 +95,12 @@ export default function ExerciseDetails({
             onEndEditing={() => commitDraft('weight_lb')}
             keyboardType="decimal-pad"
             selectTextOnFocus
-            accessibilityLabel="Weight in pounds"
           />
           <Text style={styles.weightUnit}>lb</Text>
         </View>
         <Pressable
           style={[styles.stepButton, styles.stepUp]}
           onPress={() => stepWeight(WEIGHT_STEP)}
-          accessibilityRole="button"
-          accessibilityLabel={`Plus ${WEIGHT_STEP} pounds`}
         >
           <Text style={styles.stepUpText}>+{WEIGHT_STEP}</Text>
         </Pressable>

@@ -9,7 +9,6 @@ export default function ColorSwatches({ value, onChange, size = 36 }) {
         <Pressable
           key={color}
           onPress={() => onChange(color)}
-          accessibilityLabel={`Colour ${color}`}
           style={{
             width: size,
             height: size,

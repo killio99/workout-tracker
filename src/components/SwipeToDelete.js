@@ -150,16 +150,6 @@ export default function SwipeToDelete({
     transform: [{ translateX: Math.max(0, BUTTON_WIDTH + x.value) }],
   }));
 
-  const accessibilityActions = [
-    { name: 'delete', label: `Delete ${title}` },
-    ...(hasLeftAction ? [{ name: 'swipeLeft', label: swipeLeftLabel }] : []),
-  ];
-
-  const handleAccessibilityAction = (e) => {
-    if (e.nativeEvent.actionName === 'delete') confirmDelete();
-    if (e.nativeEvent.actionName === 'swipeLeft') onSwipeLeft?.();
-  };
-
   return (
     <View style={[styles.container, style]}>
       <Animated.View
@@ -176,12 +166,7 @@ export default function SwipeToDelete({
       ) : null}
 
       <Animated.View style={[styles.action, actionStyle]}>
-        <Pressable
-          style={styles.actionButton}
-          onPress={confirmDelete}
-          accessibilityRole="button"
-          accessibilityLabel={`Delete ${title}`}
-        >
+        <Pressable style={styles.actionButton} onPress={confirmDelete}>
           <Ionicons name="trash-outline" size={18} color="#ffffff" />
           <Text style={styles.actionText}>Delete</Text>
         </Pressable>
@@ -189,12 +174,7 @@ export default function SwipeToDelete({
 
       <GestureDetector gesture={pan}>
         {/* opaque row so the red never shows through (press-shrink, at rest) */}
-        <Animated.View
-          style={[styles.row, rowStyle]}
-          // swipes are invisible to screen readers, so expose them as actions
-          accessibilityActions={accessibilityActions}
-          onAccessibilityAction={handleAccessibilityAction}
-        >
+        <Animated.View style={[styles.row, rowStyle]}>
           {/* lines just outside the row's edges: move with it, hidden (clipped) at rest */}
           <View style={[styles.divider, styles.dividerLeft]} pointerEvents="none" />
           {hasLeftAction ? (

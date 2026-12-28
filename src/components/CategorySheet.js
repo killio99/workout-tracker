@@ -46,7 +46,7 @@ export default function CategorySheet({ visible, onClose, categories, selectedId
       <View style={styles.sheet}>
         <View style={styles.header}>
           <Text style={styles.title}>Categories</Text>
-          <Pressable onPress={close} hitSlop={10} accessibilityLabel="Close">
+          <Pressable onPress={close} hitSlop={10}>
             <Ionicons name="close" size={24} color="#111827" />
           </Pressable>
         </View>

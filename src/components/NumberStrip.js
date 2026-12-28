@@ -34,7 +34,6 @@ export default function NumberStrip({
         keyboardType="numbers-and-punctuation"
         returnKeyType="done"
         selectTextOnFocus
-        accessibilityLabel={label}
       />
       <ScrollView
         horizontal
@@ -51,8 +50,6 @@ export default function NumberStrip({
                 setDraft(null);
                 onCommit(option);
               }}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on }}
               style={[styles.chip, on && styles.chipOn]}
             >
               <Text style={[styles.chipText, on && styles.chipTextOn]}>{option}</Text>

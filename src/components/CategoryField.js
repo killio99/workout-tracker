@@ -17,8 +17,6 @@ export default function CategoryField({ categories, selectedIds, onChange, onCre
       <AnimatedPressable
         onPress={() => setSheetOpen(true)}
         pressScale={0.98}
-        accessibilityRole="button"
-        accessibilityLabel="Edit categories"
         style={[styles.field, style]}
       >
         <View style={styles.content}>
