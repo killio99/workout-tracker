@@ -6,8 +6,12 @@
 
 - user registrations page
 
+- begin workout function, teambuilder looking
+    - click on li to expand
+
 - add exercise, type in name then autcorrect or pick more commom one on enter so you can add them just as easily as a notes list
     
+
 - Add a multiselect categories for a workout as well as an exercise
     - Workout muscle groups.
     1. Created automaticlaly from the exercises in the workout. May lead to so many categories use doesnt care about if a workout has the ab caregory now the workout is abs
@@ -16,11 +20,7 @@
 - Add a search to the top of Workouts, not the workout add name
 
 
-
-
-- Click add button -> create/edit workout screen
-- Click workout name -> begin a workout
-
+- clean up other apis besides the workout one
 
 - haptics feedback (LRM native IOS API or generic one)
 - Begin workout, with teambuilder like format and comlpete exercises one by one
