@@ -1,5 +1,6 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 export default function StatusBanner({ status }) {
   const [isVisible, setIsVisible] = useState(true);
@@ -26,7 +27,15 @@ export default function StatusBanner({ status }) {
         status.phase === 'error' && styles.bannerError,
       ]}
     >
+      <Ionicons
+        name={status.phase === 'success' ? 'checkmark-circle' : 'alert-circle'}
+        size={18}
+        color="#ffffff"
+      />
       <Text style={styles.bannerText}>{status.message}</Text>
+      <Pressable onPress={() => setIsVisible(false)} hitSlop={8}>
+        <Ionicons name="close" size={18} color="#ffffff" />
+      </Pressable>
     </View>
   );
 }
@@ -42,6 +51,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     zIndex: 999,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   bannerSuccess: {
     backgroundColor: '#065f46',
@@ -50,6 +62,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#991b1b',
   },
   bannerText: {
+    flex: 1,
     color: '#ffffff',
     fontSize: 12,
     fontWeight: '600',
