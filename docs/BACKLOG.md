@@ -3,8 +3,7 @@
 ## My ideas
 
 - Workouts
-
-- user registrations page
+- use more sets and hashmaps to remove some time complexity with all the maps and includes
 
 - begin workout function, teambuilder looking
     - click on li to expand

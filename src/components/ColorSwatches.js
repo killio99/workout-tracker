@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { CATEGORY_COLORS } from '../utils/categoryColors';
 
 // Preset category colours; the selected one gets a dark ring.
+// used in account > categories
 export default function ColorSwatches({ value, onChange, size = 36 }) {
   return (
     <View style={styles.grid}>

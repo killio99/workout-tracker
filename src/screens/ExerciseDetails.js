@@ -1,11 +1,7 @@
+import WeightSetsRepsPicker from "../components/WeightsSetsRepsPicker";
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import CategoryField from '../components/CategoryField';
-import NumberStrip from '../components/NumberStrip';
-
-const SET_OPTIONS = ['1', '2', '3', '4', '5', '6', '8', '10'];
-const REP_OPTIONS = ['3', '5', '6', '8', '10', '12', '15', '20', '25', '30'];
-const WEIGHT_STEP = 5;
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import CategoryField from "../components/CategoryField";
 
 export default function ExerciseDetails({
   route,
@@ -18,8 +14,9 @@ export default function ExerciseDetails({
   const { exerciseId, title } = route.params;
   const exercise = weightExercises.find((item) => item.exercise_id === exerciseId);
 
-  // text being typed per field ({ name, weight_lb, notes }); saved when you leave the field
-  const [drafts, setDrafts] = useState({});
+  // text being typed (null when not editing); saved when you leave the field
+  const [nameDraft, setNameDraft] = useState(null);
+  const [notesDraft, setNotesDraft] = useState(null);
 
   if (!exercise) {
     return (
@@ -30,36 +27,29 @@ export default function ExerciseDetails({
     );
   }
 
-  const shown = (field) => drafts[field] ?? exercise[field] ?? '';
-  const setDraft = (field, value) => setDrafts((current) => ({ ...current, [field]: value }));
-  const clearDraft = (field) =>
-    setDrafts((current) => {
-      const { [field]: _removed, ...rest } = current;
-      return rest;
-    });
-
-  // save only when the value actually changed
+  //can be used for anything with the exercise
+  // field is 'notes', 'name', or future stuff. sets/reps/weights in WeitchSetsRepsPicker.
   const save = (field, value) => {
     if (value !== (exercise[field] ?? '')) {
       onUpdateWeightExercise(exercise.exercise_id, { [field]: value });
     }
   };
 
-  const commitDraft = (field) => {
-    if (drafts[field] === undefined) return;
-    const value = drafts[field].trim();
-    clearDraft(field);
-    if (field === 'name' && !value) return; // blank name: keep the old one
-    save(field, value);
+  const commitName = () => {
+    if (nameDraft === null) return;
+    const value = nameDraft.trim();
+    setNameDraft(null);
+    if (value) save('name', value); // blank name: keep the old one
   };
 
-  const stepWeight = (delta) => {
-    const current = parseFloat(shown('weight_lb')) || 0;
-    clearDraft('weight_lb');
-    save('weight_lb', String(Math.max(0, current + delta)));
+  const commitNotes = () => {
+    if (notesDraft === null) return;
+    const value = notesDraft.trim();
+    setNotesDraft(null);
+    save('notes', value);
   };
 
-  const summary = `${shown('sets') || '?'} × ${shown('reps') || '?'} at ${shown('weight_lb') || 0} lb`;
+  const summary = `${exercise.sets || '?'} x ${exercise.reps || '?'} at ${exercise.weight_lb || 0} lb`;
 
   return (
     <ScrollView
@@ -70,56 +60,17 @@ export default function ExerciseDetails({
       <View style={styles.header}>
         <TextInput
           style={styles.name}
-          value={shown('name')}
-          onChangeText={(text) => setDraft('name', text)}
-          onEndEditing={() => commitDraft('name')}
+          value={nameDraft ?? exercise.name}
+          onChangeText={setNameDraft}
+          onEndEditing={commitName}
           returnKeyType="done"
         />
         <Text style={styles.summary}>{summary}</Text>
       </View>
 
-      {/* weight first: +/-5 covers most changes, the box takes anything else */}
-      <View style={styles.weightRow}>
-        <Text style={styles.label}>Weight</Text>
-        <Pressable
-          style={[styles.stepButton, styles.stepDown]}
-          onPress={() => stepWeight(-WEIGHT_STEP)}
-        >
-          <Text style={styles.stepDownText}>−{WEIGHT_STEP}</Text>
-        </Pressable>
-        <View style={styles.weightValue}>
-          <TextInput
-            style={styles.weightInput}
-            value={shown('weight_lb')}
-            onChangeText={(text) => setDraft('weight_lb', text.replace(/[^0-9.]/g, ''))}
-            onEndEditing={() => commitDraft('weight_lb')}
-            keyboardType="decimal-pad"
-            selectTextOnFocus
-          />
-          <Text style={styles.weightUnit}>lb</Text>
-        </View>
-        <Pressable
-          style={[styles.stepButton, styles.stepUp]}
-          onPress={() => stepWeight(WEIGHT_STEP)}
-        >
-          <Text style={styles.stepUpText}>+{WEIGHT_STEP}</Text>
-        </Pressable>
-      </View>
-
-      <NumberStrip
-        label="Sets"
-        value={exercise.sets ?? ''}
-        options={SET_OPTIONS}
-        onCommit={(value) => save('sets', value)}
-        placeholder="4"
-      />
-      <NumberStrip
-        label="Reps"
-        value={exercise.reps ?? ''}
-        options={REP_OPTIONS}
-        onCommit={(value) => save('reps', value)}
-        placeholder="8-12"
-        allowed={/[^0-9-]/g} // allow ranges like 8-12
+      <WeightSetsRepsPicker 
+        exercise={exercise}
+        onUpdateWeightExercise={onUpdateWeightExercise}
       />
 
       <View style={styles.categories}>
@@ -136,10 +87,10 @@ export default function ExerciseDetails({
         <Text style={styles.label}>Notes</Text>
         <TextInput
           style={styles.notesInput}
-          value={shown('notes')}
-          onChangeText={(text) => setDraft('notes', text)}
-          onEndEditing={() => commitDraft('notes')}
-          onBlur={() => commitDraft('notes')}
+          value={notesDraft ?? exercise.notes ?? ''}
+          onChangeText={setNotesDraft}
+          onEndEditing={commitNotes}
+          onBlur={commitNotes}
           placeholder="Setup, grip, cues"
           placeholderTextColor="#9ca3af"
           multiline
@@ -183,58 +134,6 @@ const styles = StyleSheet.create({
   },
   labelAbove: {
     width: 'auto', // label sits above the field, not beside it
-  },
-  weightRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f3f4f6',
-  },
-  stepButton: {
-    width: 52,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepDown: {
-    backgroundColor: '#f3f4f6',
-  },
-  stepUp: {
-    backgroundColor: '#f97316',
-  },
-  stepDownText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#111827',
-  },
-  stepUpText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#ffffff',
-  },
-  weightValue: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'center',
-    gap: 3,
-  },
-  weightInput: {
-    minWidth: 60,
-    textAlign: 'right',
-    fontSize: 28,
-    fontWeight: '700',
-    color: '#111827',
-    padding: 0,
-  },
-  weightUnit: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#6b7280',
   },
   categories: {
     gap: 10,

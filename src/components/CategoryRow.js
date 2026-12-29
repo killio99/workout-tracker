@@ -7,6 +7,8 @@ export default function CategoryRow({ category, selected = false, right, onPress
     <AnimatedPressable onPress={onPress} style={[styles.row, selected && styles.selected]}>
       <View style={[styles.dot, { backgroundColor: category.color }]} />
       <Text style={styles.name} numberOfLines={1}>{category.name}</Text>
+
+      {/* > icon used in category picker sheets and account categories, but checkmark icon used in catgeory picker */}
       {right}
     </AnimatedPressable>
   );

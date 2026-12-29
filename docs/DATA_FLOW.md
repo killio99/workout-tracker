@@ -19,6 +19,7 @@ sequenceDiagram
 - **Errors:** shown in the banner at the top; not thrown.
 - **Optimistic (UI updates first):** reorder, edit exercise, set categories. Not rolled back if the save fails.
 - **Everything else** waits for Supabase, then updates state.
+- **Text fields use drafts:** typing goes into local state and saves once when you leave the field. Saving every keystroke would send a request per letter, and a slow reply could overwrite newer text.
 
 ## Sign in and sign up
 
